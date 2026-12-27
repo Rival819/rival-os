@@ -1,0 +1,1 @@
+{"KPackageStructure":"KWin/Effect","X-Plasma-API":"declarativescript","X-KDE-Ordering":50,"KPlugin":{"Id":"rivalcube","Name":"Rival Cube","Description":"3D cube when switching desktops; Meta+C to drag it","Category":"Virtual Desktop Switching Animation","EnabledByDefault":true,"Version":"1.0","Authors":[{"Name":"RivalScriptz"}]}}

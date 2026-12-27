@@ -5,6 +5,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PC
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as P5Support
 import org.kde.taskmanager as TaskManager
 
 PlasmoidItem {
@@ -21,6 +22,8 @@ PlasmoidItem {
     sortMode: TaskManager.TasksModel.SortManual
     launcherList: ["applications:steam.desktop", "applications:org.kde.dolphin.desktop", "applications:org.kde.konsole.desktop", "applications:systemsettings.desktop"]
   }
+  P5Support.DataSource { id: sh; engine: "executable"; onNewData: src => disconnectSource(src)
+    function run(c) { connectSource(c) } }
   SoundEffect { id: drop; source: Qt.resolvedUrl("../sounds/drop.wav"); volume: 0.6 }
 
   fullRepresentation: ListView {
@@ -28,9 +31,13 @@ PlasmoidItem {
     property real hover: -1000
     readonly property int cell: 54
     orientation: root.vertical ? ListView.Vertical : ListView.Horizontal
-    Layout.preferredWidth: root.vertical ? cell : Math.max(cell, count*cell + 30)
-    Layout.preferredHeight: root.vertical ? Math.max(cell, count*cell + 30) : cell
+    Layout.preferredWidth: root.vertical ? cell : Math.max(cell, (count+1)*cell + 30)
+    Layout.preferredHeight: root.vertical ? Math.max(cell, (count+1)*cell + 30) : cell
     model: tasks; interactive: false
+    header: Item { width: list.cell; height: list.cell
+      Kirigami.Icon { anchors.centerIn: parent; width: 38; height: 38; source: "draw-cuboid"; color: "#d68cff"; isMask: true; scale: cb.containsMouse ? 1.4 : 1; Behavior on scale { NumberAnimation { duration: 120 } } }
+      MouseArea { id: cb; anchors.fill: parent; hoverEnabled: true; onClicked: { drop.play(); sh.run("qdbus-qt6 org.kde.kglobalaccel /component/kwin invokeShortcut RivalCube") } }
+      PC.ToolTip.text: "Turn the cube (Meta+C)"; PC.ToolTip.visible: cb.containsMouse }
     HoverHandler {
       onPointChanged: list.hover = root.vertical ? point.position.y : point.position.x
       onHoveredChanged: if (!hovered) list.hover = -1000

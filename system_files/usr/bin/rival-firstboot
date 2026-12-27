@@ -5,7 +5,13 @@ DONE=~/.config/rival-firstboot.done
 export RLOG=/tmp/rival-setup-$UID.log
 : > $RLOG
 QML=$(command -v qml-qt6 || echo /usr/lib64/qt6/bin/qml)
-QML_XHR_ALLOW_FILE_READ=1 $QML /usr/share/rival-os/setup.qml -- "$RLOG" &
+GUIDE=
+if [ ! -e ~/.config/rival-tutorial.done ]; then
+  $QML /usr/share/rival-os/tutorial.qml & GUIDE=$!
+fi
+( [ -n "$GUIDE" ] && while kill -0 $GUIDE 2>/dev/null; do sleep 2; done
+  touch ~/.config/rival-tutorial.done
+  QML_XHR_ALLOW_FILE_READ=1 exec $QML /usr/share/rival-os/setup.qml -- "$RLOG" ) &
 QDBUS=$(command -v qdbus-qt6 || command -v qdbus)
 FAIL=0; N=0; TOTAL=7
 step() { N=$((N+1)); echo "@@$((100*(N-1)/TOTAL))" >>$RLOG; echo -e "\n[$N/$TOTAL] $1\n    Why: $2" >>$RLOG; }
@@ -13,12 +19,15 @@ run() { "$@" >>$RLOG 2>&1 && echo "    OK" >>$RLOG || { echo "    FAILED (will r
 
 step "Applying purple/black theme" "Rival look for windows and menus"
 run plasma-apply-colorscheme RivalPurple
-step "Creating 4 independent desktops + cube" "Each cube face has its own taskbar and Alt+Tab. Meta+C shows the cube"
+step "Creating 4 independent desktops + cube" "Each cube face has its own taskbar and Alt+Tab. Meta+C grabs the cube"
 kw() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }
 kw Desktops Number 4; kw Desktops Rows 1
 kw TabBox DesktopMode 1
-kw Plugins cubeEnabled true; kw Plugins wobblywindowsEnabled true; kw Plugins magiclampEnabled true
+kw Plugins cubeEnabled false; kw Plugins rivalcubeEnabled true; kw Plugins slideEnabled false; kw Plugins fadedesktopEnabled false; kw Plugins wobblywindowsEnabled true; kw Plugins magiclampEnabled true
 run "$QDBUS" org.kde.KWin /KWin reconfigure
+have=$("$QDBUS" org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.count 2>/dev/null || echo 1)
+for ((i=have; i<4; i++)); do run "$QDBUS" org.kde.KWin /VirtualDesktopManager createDesktop $i "Rival $((i+1))"; done
+run "$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect rivalcube
 step "Building the Rival dock, cube panel and wallpaper" "Taskbar (movable to any edge) and open-apps cube"
 [ -e ~/.config/rival-layout.done ] || { run "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/rival-os/layout.js)"; [ $FAIL = 0 ] && touch ~/.config/rival-layout.done; }
 step "Checking internet" "The next steps download software"

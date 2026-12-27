@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Rival Guide
+Comment=Learn your Rival OS
+Exec=sh -c "exec $(command -v qml-qt6 || echo /usr/lib64/qt6/bin/qml) /usr/share/rival-os/tutorial.qml"
+Icon=/usr/share/rival-os/art/icon.png
+Categories=System;

@@ -35,8 +35,8 @@ build() {
 }
 
 case "${1:-help}" in
-  docs) mkdir -p ~/CREATOR && tar -xzf $T -C ~/CREATOR && echo "Docs unlocked in ~/CREATOR (run 'rival-creator lock' to remove them)" ;;
-  lock) rm -rf ~/CREATOR && echo Locked ;;
+  docs) mkdir -p ~/.CREATOR && tar -xzf $T -C ~/.CREATOR && echo "Docs are in ~/.CREATOR (Ctrl+H shows hidden folders)" && { xdg-open ~/.CREATOR/CREATOR.md >/dev/null 2>&1 || true; } ;;
+  lock) rm -f ~/.CREATOR/CREATOR.md && echo Locked ;;
   add) echo "Paste the script, then press Ctrl+D:"; f=$(mktemp); cat > $f; confirm $f ;;
   ai)
     shift; req="$*"; [ -n "$req" ] || { echo 'Usage: rival-creator ai "what you want"'; exit 1; }
