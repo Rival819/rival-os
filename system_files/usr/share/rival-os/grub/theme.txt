@@ -1,11 +1,9 @@
 desktop-image: "background.png"
 title-text: ""
 terminal-box: ""
-+ label { top = 12% left = 0 width = 100% align = "center" text = "RIVAL OS" color = "#d7aaff" }
 + boot_menu {
   left = 25% top = 25% width = 50% height = 50%
   item_color = "#b9a6d9" selected_item_color = "#ffffff"
   item_height = 36 item_spacing = 10
 }
 + label { top = 80% left = 0 width = 100% align = "center" id = "__timeout__" text = "Starting in %d seconds" color = "#c77dff" }
-+ label { top = 95% left = 80% width = 19% align = "right" text = "RivalScriptz" color = "#c77dff" }

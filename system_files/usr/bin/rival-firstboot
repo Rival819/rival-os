@@ -20,7 +20,7 @@ kw TabBox DesktopMode 1
 kw Plugins cubeEnabled true; kw Plugins wobblywindowsEnabled true; kw Plugins magiclampEnabled true
 run "$QDBUS" org.kde.KWin /KWin reconfigure
 step "Building the Rival dock, cube panel and wallpaper" "Taskbar (movable to any edge) and open-apps cube"
-run "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/rival-os/layout.js)"
+[ -e ~/.config/rival-layout.done ] || { run "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/rival-os/layout.js)"; [ $FAIL = 0 ] && touch ~/.config/rival-layout.done; }
 step "Checking internet" "The next steps download software"
 run curl -fsS --max-time 20 -o /dev/null https://flathub.org
 step "Installing OBS Studio" "Streaming. Add your Streamlabs widgets as Browser Sources"

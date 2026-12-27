@@ -15,11 +15,12 @@ Window {
       x.send()
     }
   }
-  Text { id: h; x: 24; y: 18; text: "RIVAL OS  -  " + pct + "%"; color: "#d7aaff"; font.pixelSize: 30; font.bold: true }
+  Image { x: 12; y: 4; height: 70; fillMode: Image.PreserveAspectFit; source: "file:///usr/share/rival-os/art/title.png" }
+  Text { id: h; anchors.right: parent.right; anchors.rightMargin: 24; y: 44; text: pct + "%"; color: "#00ff41"; font.pixelSize: 26; font.bold: true }
   Rectangle { id: bar; x: 24; anchors.top: h.bottom; anchors.topMargin: 12; width: parent.width-48; height: 14; radius: 7; color: "#24163a"
-    Rectangle { width: parent.width*pct/100; height: 14; radius: 7; color: "#9d4edd"; Behavior on width { NumberAnimation { duration: 600 } } } }
+    Rectangle { width: parent.width*pct/100; height: 14; radius: 7; color: "#00ff41"; Behavior on width { NumberAnimation { duration: 600 } } } }
   Flickable { x: 24; anchors.top: bar.bottom; anchors.topMargin: 16; width: parent.width-48; height: parent.height-y-40; clip: true
     contentHeight: t.height; contentY: Math.max(0, t.height-height)
-    Text { id: t; width: parent.width; text: log; color: "#ece6ff"; font.family: "monospace"; wrapMode: Text.Wrap } }
+    Text { id: t; width: parent.width; text: log; color: "#00ff41"; font.family: "monospace"; wrapMode: Text.Wrap } }
   Text { anchors { right: parent.right; bottom: parent.bottom; margins: 12 } text: "RivalScriptz"; color: "#c77dff"; font.bold: true }
 }

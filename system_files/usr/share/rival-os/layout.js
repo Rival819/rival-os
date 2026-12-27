@@ -1,6 +1,7 @@
 panels().forEach(p => p.remove());
 var p = new Panel; p.location = "bottom"; p.height = 76; p.lengthMode = "fit"; p.floating = true;
-p.addWidget("org.kde.plasma.kickoff");
+var k = p.addWidget("org.kde.plasma.kickoff");
+k.currentConfigGroup = ["General"]; k.writeConfig("icon", "/usr/share/rival-os/art/icon.png");
 p.addWidget("rival.dock");
 p.addWidget("org.kde.plasma.pager");
 p.addWidget("org.kde.plasma.systemtray");
