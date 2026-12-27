@@ -1,0 +1,46 @@
+name: Build Rival OS ISO
+on:
+  workflow_dispatch:
+    inputs:
+      gpu:
+        description: "Your graphics card"
+        type: choice
+        required: true
+        options: [amd-or-intel, nvidia-rtx-or-gtx16-and-newer]
+jobs:
+  iso:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Free up disk space
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+        with:
+          remove-codeql: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build Rival OS image
+        run: |
+          BASE=ghcr.io/ublue-os/bazzite:stable
+          [ "${{ inputs.gpu }}" = amd-or-intel ] || BASE=ghcr.io/ublue-os/bazzite-nvidia-open:stable
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/rival-os:latest
+          echo "IMAGE=$IMAGE" >> $GITHUB_ENV
+          sudo podman build --build-arg BASE=$BASE -t $IMAGE .
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u ${{ github.actor }} --password-stdin
+          sudo podman push $IMAGE
+          sed -i "s|@IMAGE@|$IMAGE|" disk_config/iso.toml
+      - name: Build ISO
+        id: iso
+        uses: osbuild/bootc-image-builder-action@8661cd3832544ad68c12dcde8681b13ab0f56a8d # main
+        with:
+          config-file: ./disk_config/iso.toml
+          image: ${{ env.IMAGE }}
+          types: anaconda-iso
+          rootfs: btrfs
+          additional-args: --use-librepo=True
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: RivalOS-ISO
+          path: ${{ steps.iso.outputs.output-directory }}
+          compression-level: 0
+          retention-days: 3
