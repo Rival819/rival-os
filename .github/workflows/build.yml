@@ -9,7 +9,7 @@ on:
         options: [amd-or-intel, nvidia-rtx-or-gtx16-and-newer]
 jobs:
   iso:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
