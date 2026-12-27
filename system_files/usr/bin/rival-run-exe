@@ -1,0 +1,15 @@
+#!/bin/bash
+# Double-click handler for Windows .exe / .msi / .lnk
+export WINEPREFIX=~/Games/rival-prefix GAMEID=0 PROTONPATH=GE-Proton
+f=$(realpath "$1"); menu="$WINEPREFIX/drive_c"; apps=~/.local/share/applications
+notify-send "Rival OS" "Starting $(basename "$f")..."
+case "${f,,}" in
+  *.msi) umu-run msiexec /i "$f" ;;
+  *) umu-run "$f" ;;
+esac
+# add newly installed Windows programs to the start menu
+mkdir -p $apps
+find "$menu" -path '*Start Menu*' -iname '*.lnk' ! -iname '*uninstall*' -print0 2>/dev/null | while IFS= read -r -d '' l; do
+  n=$(basename "${l%.*}"); o="$apps/rival-win-${n//[^a-zA-Z0-9]/_}.desktop"
+  [ -e "$o" ] || printf '[Desktop Entry]\nType=Application\nName=%s\nExec=/usr/bin/rival-run-exe "%s"\nIcon=wine\nCategories=Game;\n' "$n" "$l" > "$o"
+done

@@ -1,0 +1,5 @@
+#!/bin/bash
+echo "Installing $1"; echo "Only install packages you trust."
+read -rp "Continue? [y/N] " a; [[ $a == [yY] ]] || exit
+pkexec rpm-ostree install --apply-live "$(realpath "$1")" && echo "Installed." || echo "Failed. A reboot may be required, or the package conflicts with the system."
+read -rp "Press Enter to close"

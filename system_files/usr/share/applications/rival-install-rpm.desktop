@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Install RPM (Rival OS)
+Exec=konsole -e /usr/bin/rival-install-rpm %f
+Icon=package-x-generic
+MimeType=application/x-rpm;
+NoDisplay=true

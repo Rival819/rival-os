@@ -1,0 +1,9 @@
+[Unit]
+Description=Rival OS boot menu setup
+ConditionPathExists=!/var/lib/rival-grub.done
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rival-grub
+ExecStartPost=/usr/bin/touch /var/lib/rival-grub.done
+[Install]
+WantedBy=multi-user.target

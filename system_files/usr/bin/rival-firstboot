@@ -1,0 +1,36 @@
+#!/bin/bash
+# Runs at first login, explains every step, retries next login if anything failed.
+DONE=~/.config/rival-firstboot.done
+[ -e "$DONE" ] && exit 0
+export RLOG=/tmp/rival-setup-$UID.log
+: > $RLOG
+QML=$(command -v qml-qt6 || echo /usr/lib64/qt6/bin/qml)
+QML_XHR_ALLOW_FILE_READ=1 $QML /usr/share/rival-os/setup.qml -- "$RLOG" &
+QDBUS=$(command -v qdbus-qt6 || command -v qdbus)
+FAIL=0; N=0; TOTAL=7
+step() { N=$((N+1)); echo "@@$((100*(N-1)/TOTAL))" >>$RLOG; echo -e "\n[$N/$TOTAL] $1\n    Why: $2" >>$RLOG; }
+run() { "$@" >>$RLOG 2>&1 && echo "    OK" >>$RLOG || { echo "    FAILED (will retry next login)" >>$RLOG; FAIL=1; }; }
+
+step "Applying purple/black theme" "Rival look for windows and menus"
+run plasma-apply-colorscheme RivalPurple
+step "Creating 4 independent desktops + cube" "Each cube face has its own taskbar and Alt+Tab. Meta+C shows the cube"
+kw() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }
+kw Desktops Number 4; kw Desktops Rows 1
+kw TabBox DesktopMode 1
+kw Plugins cubeEnabled true; kw Plugins wobblywindowsEnabled true; kw Plugins magiclampEnabled true
+run "$QDBUS" org.kde.KWin /KWin reconfigure
+step "Building the Rival dock, cube panel and wallpaper" "Taskbar (movable to any edge) and open-apps cube"
+run "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/rival-os/layout.js)"
+step "Checking internet" "The next steps download software"
+run curl -fsS --max-time 20 -o /dev/null https://flathub.org
+step "Installing OBS Studio" "Streaming. Add your Streamlabs widgets as Browser Sources"
+run flatpak install --user -y flathub com.obsproject.Studio
+export WINEPREFIX=~/Games/rival-prefix GAMEID=0 PROTONPATH=GE-Proton
+mkdir -p ~/Games
+step "Preparing Windows compatibility (GE-Proton)" "Runs .exe files. Includes DirectX 9-12 translation. Large download"
+run umu-run wineboot -u
+step "Installing Visual C++ and DirectX helper files" "Needed by many Windows games. This is the slowest step"
+run umu-run winetricks -q vcrun2022 d3dcompiler_47 d3dx9 d3dx11_43
+
+if [ $FAIL = 0 ]; then touch "$DONE"; echo -e "\n@@100\nDONE. Rival OS is ready to game." >>$RLOG
+else echo -e "\n@@100\nFinished with errors. Check internet; setup retries at next login." >>$RLOG; fi

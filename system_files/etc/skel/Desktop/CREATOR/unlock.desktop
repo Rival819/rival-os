@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Unlock CREATOR docs
+Exec=konsole --hold -e rival-creator docs
+Icon=object-locked

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Program (Rival OS)
+Exec=/usr/bin/rival-run-exe %f
+Icon=wine
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msdos-program;application/vnd.microsoft.portable-executable;application/x-msi;application/x-ms-shortcut;
+NoDisplay=true

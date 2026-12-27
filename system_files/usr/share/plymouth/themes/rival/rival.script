@@ -1,0 +1,27 @@
+Window.SetBackgroundTopColor(0.02, 0.01, 0.05);
+Window.SetBackgroundBottomColor(0.14, 0.04, 0.24);
+w = Window.GetWidth(); h = Window.GetHeight();
+logo = Sprite(Image("logo.png"));
+logo.SetPosition(w/2 - logo.GetImage().GetWidth()/2, h*0.38, 1);
+brand = Sprite(Image("brand.png"));
+brand.SetPosition(w - brand.GetImage().GetWidth() - 30, h - brand.GetImage().GetHeight() - 20, 1);
+bar = Sprite(); bar_img = Image("bar.png"); t = 0;
+fun tick() {
+  t++;
+  logo.SetOpacity(0.8 + 0.2*Math.Sin(t/15));
+}
+Plymouth.SetRefreshFunction(tick);
+fun progress(time, p) {
+  bar.SetImage(bar_img.Scale(1 + w*0.3*p, 6));
+  bar.SetPosition(w*0.35, h*0.62, 1);
+}
+Plymouth.SetBootProgressFunction(progress);
+# disk password prompt
+msg = Sprite();
+fun ask(prompt, bullets) {
+  stars = "";
+  for (i = 0; i < bullets; i++) stars += "*";
+  msg.SetImage(Image.Text(prompt + " " + stars, 0.9, 0.8, 1));
+  msg.SetPosition(w*0.35, h*0.68, 2);
+}
+Plymouth.SetDisplayPasswordFunction(ask);

@@ -1,0 +1,15 @@
+#!/bin/bash
+# Themed boot menu + detect other operating systems (Windows, other Linux).
+set -e
+mkdir -p /boot/grub2/themes/rival
+cp /usr/share/rival-os/grub/* /boot/grub2/themes/rival/
+touch /etc/default/grub
+sed -i '/^GRUB_\(THEME\|TIMEOUT\|TIMEOUT_STYLE\|DISABLE_OS_PROBER\|TERMINAL_OUTPUT\)=/d' /etc/default/grub
+cat >> /etc/default/grub <<CFG
+GRUB_THEME=/boot/grub2/themes/rival/theme.txt
+GRUB_TIMEOUT=10
+GRUB_TIMEOUT_STYLE=menu
+GRUB_TERMINAL_OUTPUT=gfxterm
+GRUB_DISABLE_OS_PROBER=false
+CFG
+grub2-mkconfig -o /etc/grub2.cfg

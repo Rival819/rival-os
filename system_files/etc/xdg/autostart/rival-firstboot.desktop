@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Rival OS Setup
+Exec=/usr/bin/rival-firstboot
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
