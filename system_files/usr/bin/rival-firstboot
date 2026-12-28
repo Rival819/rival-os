@@ -19,22 +19,28 @@ run() { "$@" >>$RLOG 2>&1 && echo "    OK" >>$RLOG || { echo "    FAILED (will r
 
 step "Applying purple/black theme" "Rival look for windows and menus"
 run plasma-apply-colorscheme RivalPurple
-step "Creating 4 independent desktops + cube" "Each cube face has its own taskbar and Alt+Tab. Meta+C grabs the cube"
+step "Creating 6 independent desktops + cube" "Each cube face has its own taskbar and Alt+Tab. Meta+C grabs the cube"
 kw() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }
-kw Desktops Number 4; kw Desktops Rows 1
+kw Desktops Number 6; kw Desktops Rows 1
 kw TabBox DesktopMode 1
 kw Plugins cubeEnabled false; kw Plugins rivalcubeEnabled true; kw Plugins slideEnabled false; kw Plugins fadedesktopEnabled false; kw Plugins wobblywindowsEnabled true; kw Plugins magiclampEnabled true
 run "$QDBUS" org.kde.KWin /KWin reconfigure
 have=$("$QDBUS" org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.count 2>/dev/null || echo 1)
-for ((i=have; i<4; i++)); do run "$QDBUS" org.kde.KWin /VirtualDesktopManager createDesktop $i "Rival $((i+1))"; done
+for ((i=have; i<6; i++)); do run "$QDBUS" org.kde.KWin /VirtualDesktopManager createDesktop $i "Rival $((i+1))"; done
 run "$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect rivalcube
 step "Building the Rival dock, cube panel and wallpaper" "Taskbar (movable to any edge) and open-apps cube"
 [ -e ~/.config/rival-layout.done ] || { run "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/rival-os/layout.js)"; [ $FAIL = 0 ] && touch ~/.config/rival-layout.done; }
+# lock after 5 idle minutes into the game shows, and keep the screen on long enough to enjoy them
+kwriteconfig6 --file kscreenlockerrc --group Daemon --key Timeout 5
+kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin rival.lockshow
+kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutSec 3600
+kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutWhenLockedSec 3600
 step "Checking internet" "The next steps download software"
 run curl -fsS --max-time 20 -o /dev/null https://flathub.org
 step "Installing OBS Studio" "Streaming. Add your Streamlabs widgets as Browser Sources"
-run flatpak install --user -y flathub com.obsproject.Studio
+command -v obs >/dev/null && echo "    Already built in" >>$RLOG || run flatpak install --user -y flathub com.obsproject.Studio
 export WINEPREFIX=~/Games/rival-prefix GAMEID=0 PROTONPATH=GE-Proton
+[ -d /usr/share/steam/compatibilitytools.d/GE-Proton-Rival ] && PROTONPATH=/usr/share/steam/compatibilitytools.d/GE-Proton-Rival
 mkdir -p ~/Games
 step "Preparing Windows compatibility (GE-Proton)" "Runs .exe files. Includes DirectX 9-12 translation. Large download"
 run umu-run wineboot -u

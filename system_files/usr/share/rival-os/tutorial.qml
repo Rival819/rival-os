@@ -1,12 +1,14 @@
 import QtQuick
 import QtQuick.Window
 import "../kwin/effects/rivalcube/contents/ui"
+import "../kwin/effects/rivalcube/contents/ui/cube.js" as C
 
 Window {
   id: win
   visible: true; visibility: Window.FullScreen; width: 1280; height: 800; color: "#0c0810"; title: "Rival OS Guide"
   flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
   function done() { Qt.quit() }
+  Timer { property int n: 0; interval: 1000; repeat: true; running: n < 8; onTriggered: { n++; win.raise(); win.requestActivate() } }
   Shortcut { sequence: "Escape"; onActivated: win.done() }
   Image { anchors.fill: parent; source: "art/wall.jpg"; fillMode: Image.PreserveAspectCrop }
 
@@ -37,14 +39,16 @@ Window {
           NumberAnimation { to: 1.06; duration: 1200; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 1200; easing.type: Easing.InOutSine } } }
       Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Welcome home. Scroll down - 3 minutes and you own this place."; color: "white"; font.pixelSize: 22 }
 
-      Card { head: "1.  Four worlds on one cube"
-        Say { text: "You have 4 desktops, one per face. Each has its own apps, taskbar entries and Alt+Tab. Game on one, stream tools on another, chat on a third." }
-        Cube { id: demo; anchors.horizontalCenter: parent.horizontalCenter; width: 340; height: 200; count: 4
-          NumberAnimation on pos { from: 0; to: 4; duration: 9000; loops: Animation.Infinite }
-          face: Component { Rectangle { color: ["#3c1361","#52307c","#2a0f4a","#6a2c91"][parent.faceIndex]; border.color: "#d68cff"; border.width: 3
-            Text { anchors.centerIn: parent; text: ["GAME","STREAM","CHAT","CHILL"][parent.parent.faceIndex]; color: "white"; font.pixelSize: 40; font.bold: true } } } }
-        Key { k: "Click the pager"; what: "Pick a desktop in the taskbar and watch the cube flip to it" }
-        Key { k: "Meta + C"; what: "Grab the cube: hold left mouse, drag, release to land (or use the cube button in the dock)" }
+      Card { head: "1.  Six worlds on one cube"
+        Say { text: "You have 6 desktops, one per face: four sides, the top and the bottom. Each has its own apps, taskbar entries and Alt+Tab. Game on one, stream tools on another, chat on a third." }
+        Cube { id: demo; anchors.horizontalCenter: parent.horizontalCenter; width: 340; height: 200; m: 1
+          property real a: 0
+          NumberAnimation on a { from: 0; to: 6.283; duration: 9000; loops: Animation.Infinite }
+          q: C.drag(C.drag([1, 0, 0, 0], a, 0), 0, Math.sin(a) * 0.9)
+          face: Component { Rectangle { color: ["#3c1361","#52307c","#2a0f4a","#6a2c91","#7b2cbf","#240a40"][parent.faceIndex]; border.color: "#d68cff"; border.width: 3
+            Text { anchors.centerIn: parent; text: ["GAME","STREAM","CHAT","CHILL","WORK","SECRET"][parent.parent.faceIndex]; color: "white"; font.pixelSize: 40; font.bold: true } } } }
+        Key { k: "Click a preview"; what: "The mini screens in the taskbar show what is on each desktop. Click one and the cube flips to it" }
+        Key { k: "Meta + C"; what: "Grab the cube: hold left mouse, drag it in any direction, release to land (or use the cube button in the dock)" }
         Key { k: "Ctrl + Meta + Left/Right"; what: "Flip to the next desktop" }
         Key { k: "Meta + W"; what: "See all desktops at once and move windows between them" }
       }
@@ -67,6 +71,10 @@ Window {
         Key { k: "Meta + Ctrl + Esc"; what: "Click a frozen window to kill it" }
         Say { text: "Meta is the Windows key." }
       }
+      Card { head: "Screen lock shows"
+        Say { text: "Leave the PC alone for 5 minutes and it locks into a show: a virus blob war that wrecks a fake desktop, a four-base tank war, and a saber penguin runner. Each plays 5 minutes. Press a key to get the password box." }
+        Key { k: "Meta + L"; what: "Lock now and enjoy the show" }
+      }
       Card { head: "4.  Already on board"
         Key { k: "Steam"; what: "Your games. For Windows titles: Settings > Compatibility > enable Steam Play" }
         Key { k: "OBS Studio"; what: "Streaming and recording. Add Streamlabs widgets as Browser Sources (installed during setup)" }
@@ -88,7 +96,7 @@ Window {
       Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Open this guide again any time: Start menu > Rival Guide"; color: "#c9b8e8"; font.pixelSize: 15 }
     }
   }
-  Rectangle { anchors { right: parent.right; bottom: parent.bottom; rightMargin: 24; bottomMargin: 62 } width: 110; height: 38; radius: 8; color: "#cc2a1545"; border.color: "#d68cff"
+  Rectangle { anchors { right: parent.right; bottom: parent.bottom; rightMargin: 24; bottomMargin: 110 } width: 110; height: 38; radius: 8; color: "#cc2a1545"; border.color: "#d68cff"
     Text { anchors.centerIn: parent; text: "SKIP"; color: "white"; font.bold: true }
     MouseArea { anchors.fill: parent; onClicked: win.done() } }
   Image { anchors { right: parent.right; bottom: parent.bottom; margins: 8 } source: "art/brand.png" }

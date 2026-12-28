@@ -1,0 +1,9 @@
+[Daemon]
+Timeout=5
+
+[Greeter]
+WallpaperPlugin=rival.lockshow
+
+[Greeter][LnF][General]
+showMediaControls=false
+alwaysShowClock=false

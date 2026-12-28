@@ -26,6 +26,16 @@ PlasmoidItem {
         PC.Button { text: "Apps"; checked: face.page === 0; onClicked: if (face.page) { flip.next = 0; flip.restart() } }
         PC.Button { text: "System"; checked: face.page === 1; onClicked: if (!face.page) { flip.next = 1; flip.restart() } }
       }
+      RowLayout {
+        visible: face.page === 0; Layout.fillWidth: true
+        property bool asking: false
+        id: closer
+        PC.Button { visible: !closer.asking; Layout.fillWidth: true; icon.name: "window-close"; text: "Close all apps"; enabled: all.count > 0; onClicked: closer.asking = true }
+        PC.Label { visible: closer.asking; Layout.fillWidth: true; text: "Close ALL open apps?"; color: "#ff8a80" }
+        PC.Button { visible: closer.asking; text: "Yes"
+          onClicked: { for (let i = all.count - 1; i >= 0; i--) all.requestClose(all.makeModelIndex(i)); closer.asking = false } }
+        PC.Button { visible: closer.asking; text: "No"; onClicked: closer.asking = false }
+      }
       ListView {
         Layout.fillWidth: true; Layout.fillHeight: true; clip: true; visible: face.page === 0; model: all
         delegate: PC.ItemDelegate {

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Double-click handler for Windows .exe / .msi / .lnk
 export WINEPREFIX=~/Games/rival-prefix GAMEID=0 PROTONPATH=GE-Proton
+[ -d /usr/share/steam/compatibilitytools.d/GE-Proton-Rival ] && PROTONPATH=/usr/share/steam/compatibilitytools.d/GE-Proton-Rival
 f=$(realpath "$1"); menu="$WINEPREFIX/drive_c"; apps=~/.local/share/applications
 notify-send "Rival OS" "Starting $(basename "$f")..."
 case "${f,,}" in
