@@ -876,7 +876,7 @@ def _rival_setup():
                 total += int(f[9])
         return total // 2048
 
-    def show():
+    def show(spoke):
         try:
             css = Gtk.CssProvider()
             css.load_from_data(b".rivalcon, .rivalcon textview, .rivalcon textview text, .rivalcon label "
@@ -894,14 +894,14 @@ def _rival_setup():
                 widget.get_style_context().add_provider(css, 900)
                 widget.get_style_context().add_class("rivalcon")
             box.get_style_context().add_class("rivalframe")
-            win = MainWindow.get()
-            height = max(200, min(320, win.get_allocation().height * 34 // 100))
-            box.set_size_request(640, height)
+            # inside the loading page itself. Nothing may be laid over the installer window:
+            # it treats every overlay as its own dimming picture and crashes.
+            area = spoke.builder.get_object("progressWindow-actionArea")
+            screen = MainWindow.get().get_allocation().height
+            box.set_size_request(640, max(170, min(280, screen * 32 // 100)))
             box.set_halign(Gtk.Align.START)
-            box.set_valign(Gtk.Align.END)
-            box.set_margin_start(16)
-            box.set_margin_bottom(16)
-            win._overlay.add_overlay(box)
+            box.set_margin_top(12)
+            area.pack_start(box, False, False, 0)
             box.show_all()
             state = {"last": written(), "tick": 0}
 
@@ -941,8 +941,8 @@ def _rival_setup():
     old_refresh, old_progress = ProgressSpoke.refresh, ProgressSpoke._on_progress_changed
 
     def refresh(self):
-        gtk_call_once(show)
         old_refresh(self)
+        gtk_call_once(show, self)
 
     def progress(self, step, message):
         old_progress(self, step, message)
