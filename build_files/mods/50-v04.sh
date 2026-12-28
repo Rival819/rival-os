@@ -50,4 +50,4 @@ for f in /usr/share/icons/hicolor/scalable/places/distributor-logo*.svg /usr/sha
 B=/usr/share/rival-os/art/login.png
 mkdir -p /etc/plasmalogin.conf.d /etc/sddm.conf.d
 printf '[Greeter]\nWallpaperPluginId=org.kde.image\n\n[Greeter][Wallpaper][org.kde.image][General]\nImage=file://%s\n' "$B" > /etc/plasmalogin.conf.d/90-rival.conf
-for t in /usr/share/sddm/themes/*/; do printf '[General]\ntype=image\nbackground=%s\n' "$B" > "${t}theme.conf.user"; done
+for t in /usr/share/sddm/themes/*/; do [ -d "$t" ] || continue; printf '[General]\ntype=image\nbackground=%s\n' "$B" > "${t}theme.conf.user"; done
