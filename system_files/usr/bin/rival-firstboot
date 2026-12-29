@@ -13,7 +13,7 @@ fi
   touch ~/.config/rival-tutorial.done
   QML_XHR_ALLOW_FILE_READ=1 exec $QML /usr/share/rival-os/setup.qml -- "$RLOG" ) &
 QDBUS=$(command -v qdbus-qt6 || command -v qdbus)
-FAIL=0; N=0; TOTAL=7
+FAIL=0; N=0; TOTAL=10
 step() { N=$((N+1)); echo "@@$((100*(N-1)/TOTAL))" >>$RLOG; echo -e "\n[$N/$TOTAL] $1\n    Why: $2" >>$RLOG; }
 run() { "$@" >>$RLOG 2>&1 && echo "    OK" >>$RLOG || { echo "    FAILED (will retry next login)" >>$RLOG; FAIL=1; }; }
 
@@ -37,8 +37,17 @@ kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDispla
 kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutWhenLockedSec 3600
 step "Checking internet" "The next steps download software"
 run curl -fsS --max-time 20 -o /dev/null https://flathub.org
+run flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+app() { run flatpak install --user --noninteractive --or-update flathub "$1"; }
 step "Installing OBS Studio" "Streaming. Add your Streamlabs widgets as Browser Sources"
 command -v obs >/dev/null && echo "    Already built in" >>$RLOG || run flatpak install --user -y flathub com.obsproject.Studio
+step "Checking the video and music players" "Haruna plays videos, Elisa plays your music"
+command -v haruna >/dev/null && echo "    Haruna already built in" >>$RLOG || app org.kde.haruna
+command -v elisa >/dev/null && echo "    Elisa already built in" >>$RLOG || app org.kde.elisa
+step "Installing Discord" "Voice and chat with your crew"
+app com.discordapp.Discord
+step "Installing RetroDECK" "Retro emulators in one app. Very large download, give it time"
+app net.retrodeck.retrodeck
 export WINEPREFIX=~/Games/rival-prefix GAMEID=0 PROTONPATH=GE-Proton
 [ -d /usr/share/steam/compatibilitytools.d/GE-Proton-Rival ] && PROTONPATH=/usr/share/steam/compatibilitytools.d/GE-Proton-Rival
 mkdir -p ~/Games

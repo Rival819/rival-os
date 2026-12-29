@@ -76,12 +76,19 @@ Window {
         Key { k: "Meta + L"; what: "Lock now and enjoy the show" }
       }
       Card { head: "4.  Already on board"
+        Say { text: "Find any of these by pressing Meta and typing its name. Discord and RetroDECK download during first-time setup, so they show up when it finishes." }
         Key { k: "Steam"; what: "Your games. For Windows titles: Settings > Compatibility > enable Steam Play" }
-        Key { k: "OBS Studio"; what: "Streaming and recording. Add Streamlabs widgets as Browser Sources (installed during setup)" }
+        Key { k: "Brave"; what: "Your web browser, with built-in ad blocking. It is also in the dock" }
+        Key { k: "Discord"; what: "Chat, voice and video with friends" }
+        Key { k: "OBS Studio"; what: "Streaming and recording. Add Streamlabs widgets as Browser Sources" }
+        Key { k: "RetroDECK"; what: "Retro consoles in one app. It comes with no games: add your own game files to the retrodeck folder it creates" }
+        Key { k: "Haruna"; what: "Video player. Double-click a video or open it from the app" }
+        Key { k: "Elisa"; what: "Music player. It collects the songs in your Music folder" }
         Key { k: "Bazaar"; what: "The app store: search, click Install" }
         Key { k: "Dolphin"; what: "Your files and drives" }
         Key { k: "Konsole"; what: "The terminal" }
         Key { k: "System Settings"; what: "Everything: screens, sound, mouse, themes" }
+        Key { k: "Clock"; what: "Bottom taskbar. Click it for the calendar" }
       }
       Card { head: "5.  Windows apps and games"
         Say { text: "Double-click a .exe or .msi and it runs through GE-Proton with DirectX translation. Installed programs are added to your start menu when possible. A .rpm installs the same way, after asking you." }
