@@ -1,0 +1,2 @@
+module Rival.State
+singleton RivalState 1.0 RivalState.qml

@@ -54,7 +54,7 @@ Window {
       }
       Card { head: "2.  The Rival dock"
         Say { text: "Hover and icons grow. Launch an app and it jumps, spins and bursts with a water-drop ding. Right-click to pin or close. Right-click the panel > Show Panel Configuration to move it to any screen edge." }
-        Say { text: "The open-apps cube on your desktop lists everything running (Apps tab) and every system process (System tab), so your taskbar stays clean." }
+        Say { text: "The open-apps cube on your desktop lists everything running (Apps tab) and every system process (System tab), so your taskbar stays clean. Want the screen back? Press Minimize and it pours into the taskbar as an Apps button. Click Apps to bring it back." }
       }
       Card { head: "3.  Shortcuts that make life easy"
         Key { k: "Meta"; what: "Start menu: just type to find anything" }

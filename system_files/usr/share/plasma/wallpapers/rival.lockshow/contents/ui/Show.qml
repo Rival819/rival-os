@@ -4,7 +4,7 @@ import "scenes.js" as S
 Rectangle {
   id: root
   color: "black"; clip: true
-  property int first: 0
+  property int first: Math.floor(Math.random() * 3)
   property var st: null
   property int scene: first
   function begin(i) { scene = i % 3; st = S.make(scene); layer.fresh = true; layer.requestPaint() }

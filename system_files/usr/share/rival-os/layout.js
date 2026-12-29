@@ -5,8 +5,8 @@ k.currentConfigGroup = ["General"]; k.writeConfig("icon", "/usr/share/rival-os/a
 p.addWidget("rival.dock");
 p.addWidget("rival.desks");
 p.addWidget("org.kde.plasma.systemtray");
-var c = p.addWidget("org.kde.plasma.digitalclock");
-c.currentConfigGroup = ["Appearance"]; c.writeConfig("autoFontAndSize", false); c.writeConfig("fontSize", 11);
+p.addWidget("rival.clock");
+p.addWidget("rival.apps");
 desktops().forEach(d => {
   d.wallpaperPlugin = "org.kde.image";
   d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];

@@ -904,21 +904,44 @@ def _rival_setup():
             area.pack_start(box, False, False, 0)
             box.show_all()
             state = {"last": written(), "tick": 0}
+            # Always show the newest line. Wheel up pauses that so you can read back;
+            # wheel down to the bottom and it follows again. Only the wheel pauses it.
+            from gi.repository import Gdk
+            follow_end = {"on": True}
+            vadj = scroll.get_vadjustment()
+
+            def to_end(*_):
+                if follow_end["on"]:
+                    vadj.set_value(vadj.get_upper() - vadj.get_page_size())
+
+            def check_end():
+                follow_end["on"] = vadj.get_value() >= vadj.get_upper() - vadj.get_page_size() - 24
+                return False
+
+            def wheeled(_widget, event):
+                smooth, _dx, dy = event.get_scroll_deltas()
+                if (smooth and dy < 0) or event.get_scroll_direction()[1] == Gdk.ScrollDirection.UP:
+                    follow_end["on"] = False
+                else:
+                    GLib.timeout_add(150, check_end)
+                return False
+
+            view.add_events(Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK)
+            view.connect("scroll-event", wheeled)
+            vadj.connect("changed", to_end)
 
             def say(text):
                 buf = view.get_buffer()
                 buf.insert(buf.get_end_iter(), time.strftime("%H:%M:%S ") + text + "\n")
-                extra = buf.get_line_count() - 200
+                extra = buf.get_line_count() - 1500
                 if extra > 0:
                     buf.delete(buf.get_start_iter(), buf.get_iter_at_line(extra))
-                mark = buf.create_mark(None, buf.get_end_iter(), False)
-                view.scroll_to_mark(mark, 0, True, 0, 1)
-                buf.delete_mark(mark)
 
             def tick():
                 try:
                     for _ in range(min(8, len(lines))):
                         say(lines.popleft())
+                    to_end()
                     state["tick"] += 1
                     elapsed = int(time.time() - start)
                     head.set_text(" RIVAL OS live console   %02d:%02d  %s working"
