@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rival OS Updates
+Comment=See what is new and update Rival OS
+Exec=rival-updates
+Icon=system-software-update
+Categories=Settings;System;
+Keywords=update;upgrade;rival;

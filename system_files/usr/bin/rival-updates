@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 /usr/share/rival-os/app/updates.py

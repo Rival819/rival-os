@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Rival OS update notifications
+Exec=rival-update-notify
+NoDisplay=true
+OnlyShowIn=KDE;

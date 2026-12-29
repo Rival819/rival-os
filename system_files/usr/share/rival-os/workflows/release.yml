@@ -1,0 +1,63 @@
+name: Publish Rival OS update
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Title people will see"
+        required: true
+      notes:
+        description: "What this update does"
+        required: true
+concurrency:
+  group: release
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - id: v
+        run: echo "v=$(date -u +%Y%m%d%H%M%S)" >> $GITHUB_OUTPUT
+  image:
+    needs: version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - gpu: amd
+            base: ghcr.io/ublue-os/bazzite:stable
+          - gpu: nvidia
+            base: ghcr.io/ublue-os/bazzite-nvidia-open:stable
+    steps:
+      - name: Free up disk space
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+        with:
+          remove-codeql: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build and upload
+        env:
+          V: ${{ needs.version.outputs.v }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/rival-os:r$V-${{ matrix.gpu }}
+          echo "$V" > system_files/usr/share/rival-os/version
+          DIGEST=$(skopeo inspect --format '{{.Digest}}' docker://${{ matrix.base }})
+          sudo podman build --build-arg BASE=${{ matrix.base }} --label rival.base=$DIGEST -t $IMAGE .
+          echo "$TOKEN" | sudo podman login ghcr.io -u ${{ github.actor }} --password-stdin
+          sudo podman push $IMAGE
+  announce:
+    needs: [version, image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Offer the update to everyone (only after both builds worked)
+        env:
+          V: ${{ needs.version.outputs.v }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+        run: gh release create "v$V" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"

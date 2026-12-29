@@ -1,0 +1,55 @@
+#!/bin/bash
+# Creator-only upgrade console.
+set -euo pipefail
+SRC=~/.local/share/rival-creator/src
+ENC=/usr/share/rival-os/creator.enc
+[ -f ~/.CREATOR/creator.enc ] && ENC=~/.CREATOR/creator.enc   # password changed on this PC
+read -rsp "Creator password: " RPW; echo; export RPW
+dec() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$ENC" -pass env:RPW; }
+T=$(mktemp); trap 'rm -f $T' EXIT
+dec > $T 2>/dev/null && gzip -t $T 2>/dev/null || { echo "Access denied."; exit 1; }
+[ -d $SRC ] || { mkdir -p $SRC; cp -a /usr/share/rival-os/source/. $SRC; chmod -R u+w $SRC; }
+
+confirm() {
+  local f=$1 name
+  echo "----------------- REVIEW THIS CODE (it runs as root) -----------------"; cat "$f"; echo "----------------------------------------------------------------------"
+  bash -n "$f" || { echo "Syntax error, rejected."; return 1; }
+  read -rp "Type Accept to continue: " a; [ "$a" = Accept ] || { echo Cancelled; return 1; }
+  read -rp "Are you sure? Type Yes: " a; [ "$a" = Yes ] || { echo Cancelled; return 1; }
+  name="$SRC/build_files/mods/90-$(date +%Y%m%d-%H%M%S).sh"; cp "$f" "$name"; echo "Saved: $name"
+  read -rp "Build the new version and ISO now? [y/N] " a; [[ $a == [yY] ]] && build
+}
+build() {
+  cd $SRC
+  echo "Building (needs internet and about 60 GB free)..."
+  sudo podman build --build-arg BASE="$(cat /usr/share/rival-os/base)" -t localhost/rival-os:latest .
+  mkdir -p out
+  printf '[customizations.installer.modules]\nenable=["org.fedoraproject.Anaconda.Modules.Storage","org.fedoraproject.Anaconda.Modules.Users","org.fedoraproject.Anaconda.Modules.Timezone","org.fedoraproject.Anaconda.Modules.Network"]\n' > out/iso.toml
+  sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
+    -v ./out:/output -v ./out/iso.toml:/config.toml:ro -v /var/lib/containers/storage:/var/lib/containers/storage \
+    quay.io/centos-bootc/bootc-image-builder:latest --type anaconda-iso --rootfs btrfs localhost/rival-os:latest
+  sudo mv out/bootiso/install.iso ~/Desktop/RivalOS-$(date +%Y%m%d-%H%M).iso
+  sudo chown $USER: ~/Desktop/RivalOS-*.iso
+  read -rp "Also update THIS computer to the new version (on next reboot)? [y/N] " a
+  [[ $a == [yY] ]] && sudo bootc switch --transport containers-storage localhost/rival-os:latest
+  echo "Done. The ISO is on your Desktop."
+}
+
+case "${1:-help}" in
+  docs) mkdir -p ~/.CREATOR && tar -xzf $T -C ~/.CREATOR && echo "Docs are in ~/.CREATOR (Ctrl+H shows hidden folders)" && { xdg-open ~/.CREATOR/CREATOR.md >/dev/null 2>&1 || true; } ;;
+  lock) rm -f ~/.CREATOR/CREATOR.md && echo Locked ;;
+  add) echo "Paste the script, then press Ctrl+D:"; f=$(mktemp); cat > $f; confirm $f ;;
+  ai)
+    shift; req="$*"; [ -n "$req" ] || { echo 'Usage: rival-creator ai "what you want"'; exit 1; }
+    command -v ollama >/dev/null || brew install ollama
+    curl -s localhost:11434 >/dev/null || { ollama serve >/dev/null 2>&1 & sleep 4; }
+    M=${RIVAL_MODEL:-qwen2.5-coder:7b}; ollama pull $M
+    f=$(mktemp)
+    jq -n --arg m "$M" --arg p "Write ONE bash script that runs inside a Containerfile build of a Fedora Atomic (Bazzite, KDE Plasma 6) image to do this: $req. Use dnf5 -y, write files under /usr or /etc only, no reboot, no interactive commands. Reply with the script only, no markdown." '{model:$m,prompt:$p,stream:false}' \
+      | curl -s localhost:11434/api/generate -d @- | jq -r .response | sed '/^```/d' > $f
+    confirm $f ;;
+  list) ls $SRC/build_files/mods ;;
+  remove) rm -i "$SRC/build_files/mods/$(basename "$2")" ;;
+  build) build ;;
+  *) echo 'rival-creator docs | lock | ai "..." | add | list | remove <file> | build' ;;
+esac

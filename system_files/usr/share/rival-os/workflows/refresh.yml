@@ -1,0 +1,65 @@
+name: Keep Rival OS up to date with Bazzite
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+concurrency:
+  group: refresh
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      tags: ${{ steps.t.outputs.tags }}
+    steps:
+      - id: t
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "tags=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts -L 3 --json tagName -q '[.[].tagName]' )" >> $GITHUB_OUTPUT
+  rebuild:
+    needs: list
+    if: needs.list.outputs.tags != '[]'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.list.outputs.tags) }}
+        gpu: [amd, nvidia]
+    steps:
+      - name: Is there a newer Bazzite?
+        id: check
+        env:
+          TAG: ${{ matrix.tag }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BASE=ghcr.io/ublue-os/bazzite:stable
+          [ ${{ matrix.gpu }} = amd ] || BASE=ghcr.io/ublue-os/bazzite-nvidia-open:stable
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/rival-os:r${TAG#v}-${{ matrix.gpu }}
+          echo "$TOKEN" | skopeo login ghcr.io -u ${{ github.actor }} --password-stdin
+          NEW=$(skopeo inspect --format '{{.Digest}}' docker://$BASE)
+          OLD=$(skopeo inspect --format '{{index .Labels "rival.base"}}' docker://$IMAGE || true)
+          { echo "base=$BASE"; echo "image=$IMAGE"; echo "digest=$NEW"; } >> $GITHUB_OUTPUT
+          [ "$NEW" = "$OLD" ] || echo "stale=yes" >> $GITHUB_OUTPUT
+      - name: Free up disk space
+        if: steps.check.outputs.stale == 'yes'
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+        with:
+          remove-codeql: true
+      - if: steps.check.outputs.stale == 'yes'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ matrix.tag }}
+      - name: Rebuild on the newer Bazzite
+        if: steps.check.outputs.stale == 'yes'
+        env:
+          TAG: ${{ matrix.tag }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "${TAG#v}" > system_files/usr/share/rival-os/version
+          sudo podman build --build-arg BASE=${{ steps.check.outputs.base }} --label rival.base=${{ steps.check.outputs.digest }} -t ${{ steps.check.outputs.image }} .
+          echo "$TOKEN" | sudo podman login ghcr.io -u ${{ github.actor }} --password-stdin
+          sudo podman push ${{ steps.check.outputs.image }}

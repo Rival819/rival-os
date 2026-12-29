@@ -20,7 +20,7 @@ PlasmoidItem {
     filterByVirtualDesktop: true; filterByActivity: true
     groupMode: TaskManager.TasksModel.GroupApplications
     sortMode: TaskManager.TasksModel.SortManual
-    launcherList: ["applications:steam.desktop", "applications:__BROWSER__", "applications:org.kde.dolphin.desktop", "applications:org.kde.konsole.desktop", "applications:systemsettings.desktop"]
+    launcherList: ["applications:steam.desktop", "applications:__BROWSER__", "applications:org.kde.dolphin.desktop", "applications:org.kde.konsole.desktop", "applications:systemsettings.desktop", "applications:rival-updates.desktop"]
   }
   P5Support.DataSource { id: sh; engine: "executable"; onNewData: src => disconnectSource(src)
     function run(c) { connectSource(c) } }

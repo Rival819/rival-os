@@ -77,6 +77,7 @@ Window {
       }
       Card { head: "4.  Already on board"
         Say { text: "Find any of these by pressing Meta and typing its name. Discord and RetroDECK download during first-time setup, so they show up when it finishes." }
+        Key { k: "Rival OS Updates"; what: "In the taskbar and in the start menu. You get a notification when there is something new, read what it does, and choose whether to install it. You can also go back" }
         Key { k: "Steam"; what: "Your games. For Windows titles: Settings > Compatibility > enable Steam Play" }
         Key { k: "Brave"; what: "Your web browser, with built-in ad blocking. It is also in the dock" }
         Key { k: "Discord"; what: "Chat, voice and video with friends" }
@@ -95,7 +96,7 @@ Window {
         Say { text: "Honest note: many Windows programs work, not all. Some online games with anti-cheat will not run on Linux." }
       }
       Card { head: "6.  Why this beats a stock PC"
-        Say { text: "No bloatware and no ads.\nUpdates arrive as one whole image - if one goes wrong, pick the previous entry in the boot menu.\nTuned for gaming out of the box (Bazzite).\nThe boot menu detects other systems, so multiboot is easy.\nMake it yours: right-click desktop > Desktop and Wallpaper > Wallpaper type to play a VIDEO as your background." }
+        Say { text: "No bloatware and no ads.\nSecurity and Bazzite updates install by themselves. You choose new Rival OS features, and can Go back in Rival OS Updates.\nTuned for gaming out of the box (Bazzite).\nThe boot menu detects other systems, so multiboot is easy.\nMake it yours: right-click desktop > Desktop and Wallpaper > Wallpaper type to play a VIDEO as your background." }
       }
       Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 340; height: 64; radius: 32; color: go.containsMouse ? "#33ff7d" : "#00e551"
         Text { anchors.centerIn: parent; text: "LET'S PLAY"; font.pixelSize: 28; font.bold: true; color: "#04140a" }
