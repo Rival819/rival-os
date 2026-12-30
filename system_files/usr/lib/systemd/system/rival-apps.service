@@ -1,0 +1,11 @@
+[Unit]
+Description=Unpack the apps built into Rival OS (first start only, no internet needed)
+ConditionPathExists=/usr/share/rival-os/flatpak
+ConditionPathExists=!/var/lib/rival-flatpak
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/rm -rf /var/lib/rival-flatpak.part
+ExecStart=/usr/bin/cp -a --no-preserve=context /usr/share/rival-os/flatpak /var/lib/rival-flatpak.part
+ExecStart=/usr/bin/mv /var/lib/rival-flatpak.part /var/lib/rival-flatpak
+[Install]
+WantedBy=multi-user.target

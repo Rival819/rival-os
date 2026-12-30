@@ -10,6 +10,9 @@ ApplicationWindow {
     property string note: ""
     property bool noteBad: false
     property bool idle: app.busy === ""
+    property string picked: ""
+    // the newest change is selected until you click another one
+    readonly property var chosen: app.history.find(c => c.id === picked) || app.history[0] || null
     Connections {
         target: app
         function onMessage(text, bad) { win.note = text; win.noteBad = bad }
@@ -68,7 +71,6 @@ ApplicationWindow {
                         Btn { text: "Load change"; strong: true; enabled: win.idle; onClicked: picker.open() }
                         Btn { text: "Test"; strong: true; enabled: win.idle && app.files.length > 0
                               onClicked: win.confirm("Run this change on this PC with administrator rights? Only test files you trust.", "Test it", function() { app.test() }) }
-                        Btn { text: "Revert"; enabled: win.idle; onClicked: app.revert() }
                         Btn { text: "Clear"; enabled: win.idle && app.files.length > 0; onClicked: app.clear() }
                     }
                     Text { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; color: "white"; font.pixelSize: 13
@@ -76,6 +78,22 @@ ApplicationWindow {
                            text: app.files.length === 0 ? "Nothing loaded." : "Loaded:\n" + app.files.join("\n") }
                     Hint { visible: app.later.length > 0; color: "#ffd479"
                            text: "These parts only show on a new ISO, so Test cannot preview them:\n" + app.later.join("\n") }
+                    Text { text: "Tested changes on this PC"; color: "#c78bff"; font.pixelSize: 15; font.bold: true }
+                    Hint { visible: app.history.length === 0; text: "Nothing to revert." }
+                    Repeater {
+                        model: app.history
+                        RadioButton {
+                            id: row
+                            required property var modelData
+                            text: modelData.name + "   (" + modelData.date + ")"
+                            checked: win.chosen !== null && win.chosen.id === modelData.id
+                            onClicked: win.picked = modelData.id
+                            contentItem: Text { leftPadding: row.indicator.width + 8; color: "white"; font.pixelSize: 14; textFormat: Text.PlainText
+                                                text: row.text; verticalAlignment: Text.AlignVCenter }
+                        }
+                    }
+                    Btn { text: "Revert selected"; enabled: win.idle && win.chosen !== null
+                          onClicked: { var c = win.chosen; win.confirm("Revert only \"" + c.name + "\"?", "Revert it", function() { app.revert(c.id) }) } }
                     Btn { text: viewer.visible ? "Hide contents" : "Read contents"; visible: app.files.length > 0; onClicked: viewer.visible = !viewer.visible }
                     ScrollView {
                         id: viewer; visible: false; Layout.fillWidth: true; Layout.preferredHeight: 200
@@ -108,7 +126,7 @@ ApplicationWindow {
                 }
 
                 Card {
-                    heading: "3.  New ISO for new people"
+                    heading: "3.  ISO for first-time installs"
                     RowLayout {
                         ComboBox { id: gpu; implicitWidth: 320; model: ["amd-or-intel", "nvidia-rtx-or-gtx16-and-newer"] }
                         Btn { text: "Build ISO"; enabled: win.idle && app.who !== ""; onClicked: win.confirm("Build a new ISO for " + gpu.currentText + "?", "Build", function() { app.buildIso(gpu.currentText) }) }

@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily update of the built-in Rival OS apps
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1d
+[Install]
+WantedBy=timers.target

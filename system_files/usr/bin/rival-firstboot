@@ -1,8 +1,12 @@
 #!/bin/bash
-# Runs at first login, explains every step, retries next login if anything failed.
+# Runs once, ever. A short setup window, then the slow Windows extras are prepared silently.
+# Nothing is retried at later startups.
+bash /usr/share/rival-os/clean-start.sh
 DONE=~/.config/rival-firstboot.done
 [ -e "$DONE" ] && exit 0
-export RLOG=/tmp/rival-setup-$UID.log
+mkdir -p ~/.config ~/.local/state
+touch "$DONE"
+export RLOG=~/.local/state/rival-setup.log
 : > $RLOG
 QML=$(command -v qml-qt6 || echo /usr/lib64/qt6/bin/qml)
 GUIDE=
@@ -13,9 +17,9 @@ fi
   touch ~/.config/rival-tutorial.done
   QML_XHR_ALLOW_FILE_READ=1 exec $QML /usr/share/rival-os/setup.qml -- "$RLOG" ) &
 QDBUS=$(command -v qdbus-qt6 || command -v qdbus)
-FAIL=0; N=0; TOTAL=10
+N=0; TOTAL=3
 step() { N=$((N+1)); echo "@@$((100*(N-1)/TOTAL))" >>$RLOG; echo -e "\n[$N/$TOTAL] $1\n    Why: $2" >>$RLOG; }
-run() { "$@" >>$RLOG 2>&1 && echo "    OK" >>$RLOG || { echo "    FAILED (will retry next login)" >>$RLOG; FAIL=1; }; }
+run() { "$@" >>$RLOG 2>&1 && echo "    OK" >>$RLOG || echo "    Skipped" >>$RLOG; }
 
 step "Applying purple/black theme" "Rival look for windows and menus"
 run plasma-apply-colorscheme RivalPurple
@@ -29,32 +33,31 @@ have=$("$QDBUS" org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopM
 for ((i=have; i<6; i++)); do run "$QDBUS" org.kde.KWin /VirtualDesktopManager createDesktop $i "Rival $((i+1))"; done
 run "$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect rivalcube
 step "Building the Rival dock, cube panel and wallpaper" "Taskbar (movable to any edge) and open-apps cube"
-[ -e ~/.config/rival-layout.done ] || { run "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/rival-os/layout.js)"; [ $FAIL = 0 ] && touch ~/.config/rival-layout.done; }
+run "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/rival-os/layout.js)"
 # lock after 5 idle minutes into the game shows, and keep the screen on long enough to enjoy them
 kwriteconfig6 --file kscreenlockerrc --group Daemon --key Timeout 5
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin rival.lockshow
 kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutSec 3600
 kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutWhenLockedSec 3600
-step "Checking internet" "The next steps download software"
-run curl -fsS --max-time 20 -o /dev/null https://flathub.org
-run flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-app() { run flatpak install --user --noninteractive --or-update flathub "$1"; }
-step "Installing OBS Studio" "Streaming. Add your Streamlabs widgets as Browser Sources"
-command -v obs >/dev/null && echo "    Already built in" >>$RLOG || run flatpak install --user -y flathub com.obsproject.Studio
-step "Checking the video and music players" "Haruna plays videos, Elisa plays your music"
-command -v haruna >/dev/null && echo "    Haruna already built in" >>$RLOG || app org.kde.haruna
-command -v elisa >/dev/null && echo "    Elisa already built in" >>$RLOG || app org.kde.elisa
-step "Installing Discord" "Voice and chat with your crew"
-app com.discordapp.Discord
-step "Installing RetroDECK" "Retro emulators in one app. Very large download, give it time"
-app net.retrodeck.retrodeck
+echo -e "\n@@100\nDONE. Rival OS is ready to game. You can close this window." >>$RLOG
+
+# ---- quiet part: no window, one attempt, problems only go to the log
+exec >>$RLOG 2>&1
+sleep 60
+# apps that could not be built into the ISO
+curl -fsS --max-time 20 -o /dev/null https://flathub.org || exit 0
+have_app() { [ -d "/var/lib/rival-flatpak/app/$1" ] || flatpak info "$1" >/dev/null 2>&1; }
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+get() { have_app "$1" || flatpak install --user --noninteractive flathub "$1"; }
+for _ in $(seq 60); do [ ! -d /usr/share/rival-os/flatpak ] || [ -d /var/lib/rival-flatpak ] && break; sleep 5; done
+get com.discordapp.Discord
+get net.retrodeck.retrodeck
+command -v obs >/dev/null || get com.obsproject.Studio
+command -v haruna >/dev/null || get org.kde.haruna
+command -v elisa >/dev/null || get org.kde.elisa
+/usr/bin/rival-desktop-icons
 export WINEPREFIX=~/Games/rival-prefix GAMEID=0 PROTONPATH=GE-Proton
 [ -d /usr/share/steam/compatibilitytools.d/GE-Proton-Rival ] && PROTONPATH=/usr/share/steam/compatibilitytools.d/GE-Proton-Rival
 mkdir -p ~/Games
-step "Preparing Windows compatibility (GE-Proton)" "Runs .exe files. Includes DirectX 9-12 translation. Large download"
-run umu-run wineboot -u
-step "Installing Visual C++ and DirectX helper files" "Needed by many Windows games. This is the slowest step"
-run umu-run winetricks -q vcrun2022 d3dcompiler_47 d3dx9 d3dx11_43
-
-if [ $FAIL = 0 ]; then touch "$DONE"; echo -e "\n@@100\nDONE. Rival OS is ready to game." >>$RLOG
-else echo -e "\n@@100\nFinished with errors. Check internet; setup retries at next login." >>$RLOG; fi
+umu-run wineboot -u && umu-run winetricks -q vcrun2022 d3dcompiler_47 d3dx9 d3dx11_43
+exit 0

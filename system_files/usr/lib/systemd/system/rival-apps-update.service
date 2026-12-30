@@ -1,0 +1,8 @@
+[Unit]
+Description=Update the built-in Rival OS apps
+ConditionPathExists=/var/lib/rival-flatpak
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak --installation=rival update --noninteractive -y

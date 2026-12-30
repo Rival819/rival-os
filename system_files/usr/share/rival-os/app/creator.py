@@ -27,6 +27,7 @@ class Creator(Bridge):
     who = Property(str, lambda s: s._who, notify=refreshed)
     files = Property("QStringList", lambda s: s._files, notify=refreshed)
     review = Property(str, lambda s: s._review, notify=refreshed)
+    history = Property("QVariantList", lambda s: core.history(), notify=refreshed)
     later = Property("QStringList", lambda s: core.not_testable(s._files), notify=refreshed)
     status = Property(str, lambda s: s._status, notify=refreshed)
     public = Property(str, lambda s: s._public, notify=refreshed)   # yes / no / ""
@@ -96,18 +97,18 @@ class Creator(Bridge):
             self._need()
             if not core.staged():
                 raise core.Problem("Load a change first.")
-            self.stream(["pkexec", HELPER, "test", str(core.STAGE)])
+            self.stream(["pkexec", HELPER, "test", str(core.STAGE), core.label() or "change"])
             self._refresh_desktop()
         self.job("Applying the test version...", fn,
                  "Test version is live. Try it, then press Revert or Publish.")
 
-    @Slot()
-    def revert(self):
+    @Slot(str)
+    def revert(self, ident):
         def fn():
             self._need()
-            self.stream(["pkexec", HELPER, "revert"])
+            self.stream(["pkexec", HELPER, "revert", ident])
             self._refresh_desktop()
-        self.job("Reverting...", fn, "Reverted. Restart the PC if the change installed programs.")
+        self.job("Reverting...", fn, "Reverted. Restart the PC to finish.")
 
     @Slot()
     def signIn(self):

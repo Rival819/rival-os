@@ -1,0 +1,19 @@
+#!/bin/bash
+# Puts the main apps on the desktop, each one only once: an icon you delete stays deleted.
+list=~/.config/rival-icons.done
+mkdir -p ~/Desktop ~/.config; touch "$list"
+dirs=(/usr/share/applications /var/lib/rival-flatpak/exports/share/applications
+      /var/lib/flatpak/exports/share/applications ~/.local/share/flatpak/exports/share/applications)
+# wait for the built-in apps to be unpacked (first start only)
+if [ -d /usr/share/rival-os/flatpak ]; then for _ in $(seq 120); do [ -d /var/lib/rival-flatpak ] && break; sleep 5; done; fi
+for want in steam 'brave*' com.brave.Browser com.discordapp.Discord 'com.obsproject.*' org.kde.haruna org.kde.elisa \
+            net.retrodeck.retrodeck org.kde.dolphin rival-updates; do
+  grep -qxF -- "$want" "$list" && continue
+  for d in "${dirs[@]}"; do
+    f=$(compgen -G "$d/$want.desktop" | head -n 1)
+    [ -n "$f" ] || continue
+    out=~/Desktop/$(basename "$f")
+    cp -L "$f" "$out" && chmod 755 "$out" && echo "$want" >> "$list"
+    break
+  done
+done

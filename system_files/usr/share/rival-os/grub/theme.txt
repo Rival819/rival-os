@@ -1,9 +1,8 @@
 desktop-image: "background.png"
 title-text: ""
-terminal-box: ""
 + boot_menu {
-  left = 25% top = 25% width = 50% height = 50%
+  left = 20% top = 66% width = 60% height = 24%
   item_color = "#b9a6d9" selected_item_color = "#ffffff"
-  item_height = 36 item_spacing = 10
+  item_height = 28 item_spacing = 8
 }
-+ label { top = 80% left = 0 width = 100% align = "center" id = "__timeout__" text = "Starting in %d seconds" color = "#c77dff" }
++ label { top = 93% left = 0 width = 100% align = "center" id = "__timeout__" text = "Starting in %d seconds" color = "#c77dff" }

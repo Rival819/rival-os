@@ -11,6 +11,8 @@ WORK = HOME / ".local/share/rival-creator"
 STAGE = WORK / "change"          # files loaded but not published yet
 CLONE = WORK / "repo"
 LOCAL_ENC = HOME / ".CREATOR/creator.enc"
+LABEL = WORK / "label"           # names of the loaded files, shown in the history
+HISTORY = Path(os.environ.get("RIVAL_ROOT", "/")) / "var/lib/rival-test"
 API = os.environ.get("RIVAL_API", "https://api.github.com")
 ALLOWED = ("system_files/", "build_files/", "disk_config/")
 
@@ -139,11 +141,32 @@ def load(path):
         dest = STAGE / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
+    LABEL.write_text(", ".join(filter(None, [label(), path.stem])))
     return sorted(items)
+
+
+def label():
+    try:
+        return LABEL.read_text().strip()
+    except OSError:
+        return ""
 
 
 def clear():
     shutil.rmtree(STAGE, ignore_errors=True)
+    LABEL.unlink(missing_ok=True)
+
+
+def history():
+    """Changes that were tested on this PC and not reverted, newest first."""
+    out = []
+    for f in HISTORY.glob("[0-9]*/info.json"):
+        try:
+            d = json.loads(f.read_text())
+            out.append({"id": d["id"], "name": d["name"], "date": d["date"]})
+        except (OSError, ValueError, KeyError):
+            pass
+    return sorted(out, key=lambda x: x["id"], reverse=True)
 
 
 def not_testable(files):

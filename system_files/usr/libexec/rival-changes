@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Keeps a history of tested changes, so exactly one of them can be reverted.
+   rival-changes test <folder> <name> | revert <id>     (runs as root, through rival-helper)"""
+import glob, json, os, re, shutil, stat, subprocess, sys, time
+from pathlib import Path
+
+R = Path(os.environ.get("RIVAL_ROOT", "/"))
+STATE = R / "var/lib/rival-test"
+SKIP = {"etc/mtab", "etc/resolv.conf", "etc/machine-id", "etc/ld.so.cache", "etc/adjtime", "etc/.updated",
+        "etc/passwd", "etc/shadow", "etc/group", "etc/gshadow", "etc/passwd-", "etc/shadow-", "etc/group-", "etc/gshadow-"}
+# places a change script may touch besides the files it ships
+WATCH = ["etc/**", "boot/grub2/user.cfg", "boot/grub2/themes/rival/**", "var/home/*/Desktop/**",
+         "var/home/*/.config/*", "var/home/*/.config/autostart/*", "var/home/*/.local/share/applications/*"]
+
+
+def boot_id():
+    return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+
+
+def look(rel):
+    """What is at this path now: None, a link, or a file with its content."""
+    p = R / rel
+    try:
+        s = p.lstat()
+    except OSError:
+        return None
+    if stat.S_ISLNK(s.st_mode):
+        return ("l", os.readlink(p), 0, s.st_uid, s.st_gid)
+    if not stat.S_ISREG(s.st_mode) or s.st_size > 20_000_000:
+        return None
+    return ("f", p.read_bytes(), stat.S_IMODE(s.st_mode), s.st_uid, s.st_gid)
+
+
+def snapshot(extra):
+    paths = set(extra)
+    for pattern in WATCH:
+        for f in glob.glob(str(R / pattern), recursive=True, include_hidden=True):
+            if os.path.islink(f) or os.path.isfile(f):
+                paths.add(os.path.relpath(f, R))
+    return {rel: look(rel) for rel in paths if rel not in SKIP}
+
+
+def run(*cmd, check=True):
+    return subprocess.run(cmd, check=check)
+
+
+def unlock(paths):
+    """Make /usr (until restart) and /boot writable when the change needs it."""
+    if str(R) != "/":
+        return
+    if any(p.startswith("usr/") for p in paths) and os.statvfs("/usr").f_flag & os.ST_RDONLY:
+        run("bootc", "usr-overlay")
+    if any(p.startswith("boot/") for p in paths) and os.statvfs("/boot").f_flag & os.ST_RDONLY:
+        run("mount", "-o", "remount,rw", "/boot")
+
+
+def entries():
+    out = []
+    for d in sorted(STATE.glob("[0-9]*")):
+        try:
+            out.append(json.loads((d / "info.json").read_text()))
+        except (OSError, ValueError):
+            pass
+    return out
+
+
+def test(src, name):
+    src = Path(src)
+    files = {}
+    base = src / "system_files"
+    for f in base.rglob("*") if base.is_dir() else []:
+        if f.is_file() and not f.is_symlink():
+            files[str(f.relative_to(base))] = f
+    unlock(list(files) + ["usr/"])
+    STATE.mkdir(parents=True, exist_ok=True)
+    os.chmod(STATE, 0o755)
+    ident = time.strftime("%Y%m%d%H%M%S")
+    entry = STATE / ident
+    entry.mkdir()
+    before = snapshot(files)
+    flag = STATE / "new"          # change scripts look for this to know they run in a test
+    flag.touch()
+    ok = False
+    try:
+        for rel, f in files.items():
+            dest = R / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if dest.is_symlink() or dest.exists():
+                dest.unlink()
+            shutil.copyfile(f, dest)
+            dest.chmod(0o755 if rel.startswith(("usr/bin/", "usr/libexec/")) else 0o644)
+            print("applied /" + rel, flush=True)
+        for mod in sorted(src.glob("build_files/mods/*.sh")):
+            print("== running " + mod.name, flush=True)
+            run("bash", "-euo", "pipefail", str(mod))
+        ok = True
+    finally:
+        # also after a failure: whatever was changed can be reverted
+        after = snapshot(set(files) | set(before))
+        changed = [rel for rel in sorted(set(before) | set(after)) if before.get(rel) != after.get(rel)]
+        orig = entry / "orig"
+        orig.mkdir(mode=0o700)
+        saved = []
+        for i, rel in enumerate(changed):
+            old = before.get(rel)
+            item = {"path": rel, "kind": old[0] if old else None}
+            if old:
+                item.update(mode=old[2], uid=old[3], gid=old[4])
+                if old[0] == "l":
+                    item["target"] = old[1]
+                else:
+                    (orig / str(i)).write_bytes(old[1])
+                    item["copy"] = str(i)
+            saved.append(item)
+        (orig / "files.json").write_text(json.dumps(saved))
+        info = {"id": ident, "name": name + ("" if ok else " (failed part way)"),
+                "date": time.strftime("%Y-%m-%d %H:%M"), "boot": boot_id(), "paths": changed}
+        (entry / "info.json").write_text(json.dumps(info))
+        flag.unlink(missing_ok=True)
+    print("Test version is live.")
+
+
+def revert(ident):
+    if not re.fullmatch(r"\d{14}", ident):
+        sys.exit("Unknown change.")
+    all_ = entries()
+    mine = next((e for e in all_ if e["id"] == ident), None)
+    if not mine:
+        sys.exit("That change is not in the list any more.")
+    for later in all_:
+        if later["id"] > ident and set(later["paths"]) & set(mine["paths"]):
+            sys.exit("'%s' changed some of the same files afterwards. Revert that one first." % later["name"])
+    same_boot = mine["boot"] == boot_id()
+    saved = json.loads((STATE / ident / "orig/files.json").read_text())
+    # after a restart, program files under /usr are already back to normal
+    saved = [s for s in saved if same_boot or not s["path"].startswith("usr/")]
+    unlock([s["path"] for s in saved])
+    for s in saved:
+        rel = s["path"]
+        if rel.startswith("/") or ".." in rel.split("/"):
+            continue
+        dest = R / rel
+        if dest.is_symlink() or dest.is_file():
+            dest.unlink()
+        if s["kind"] is None:
+            print("removed /" + rel)
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if s["kind"] == "l":
+            os.symlink(s["target"], dest)
+        else:
+            shutil.copyfile(STATE / ident / "orig" / s["copy"], dest)
+            dest.chmod(s["mode"])
+        if os.geteuid() == 0:
+            os.lchown(dest, s["uid"], s["gid"])
+        print("restored /" + rel)
+    shutil.rmtree(STATE / ident)
+    print("Reverted '%s'. Restart the PC to finish." % mine["name"])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "test":
+        test(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 3 and sys.argv[1] == "revert":
+        revert(sys.argv[2])
+    else:
+        sys.exit(__doc__)

@@ -1,15 +1,70 @@
 #!/bin/bash
-# Themed boot menu + detect other operating systems (Windows, other Linux).
-set -e
-mkdir -p /boot/grub2/themes/rival
-cp /usr/share/rival-os/grub/* /boot/grub2/themes/rival/
-touch /etc/default/grub
-sed -i '/^GRUB_\(THEME\|TIMEOUT\|TIMEOUT_STYLE\|DISABLE_OS_PROBER\|TERMINAL_OUTPUT\)=/d' /etc/default/grub
-cat >> /etc/default/grub <<CFG
-GRUB_THEME=/boot/grub2/themes/rival/theme.txt
-GRUB_TIMEOUT=10
-GRUB_TIMEOUT_STYLE=menu
-GRUB_TERMINAL_OUTPUT=gfxterm
-GRUB_DISABLE_OS_PROBER=false
+# Rival boot menu. Fedora Atomic's grub.cfg is fixed ("do not edit") and reads /boot/grub2/user.cfg,
+# so the look goes there. /boot is normally read-only; it is unlocked only while writing.
+set -euo pipefail
+B=${RIVAL_BOOT:-/boot}
+G=$B/grub2
+ART=${RIVAL_ART:-/usr/share/rival-os/grub}
+[ -f "$G/grub.cfg" ] || exit 0
+grep -q 'user\.cfg' "$G/grub.cfg" || { echo "No user.cfg hook in grub.cfg; boot menu left unchanged."; exit 0; }
+
+ro=0
+if findmnt -no OPTIONS "$B" 2>/dev/null | tr , '\n' | grep -qx ro; then mount -o remount,rw "$B"; ro=1; fi
+trap '[ $ro = 0 ] || mount -o remount,ro "$B" || true' EXIT
+
+mkdir -p "$G/themes/rival"
+cp "$ART"/* "$G/themes/rival/"
+for f in /usr/share/grub/unicode.pf2 "$G/fonts/unicode.pf2"; do
+  [ -f "$f" ] && { cp "$f" "$G/themes/rival/unicode.pf2"; break; }
+done
+
+new=$G/user.cfg.new
+: > "$new"
+# keep anything that was already there (for example a boot menu password)
+[ -f "$G/user.cfg" ] && sed '/^# >>> rival-os >>>$/,/^# <<< rival-os <<<$/d' "$G/user.cfg" >> "$new"
+cat >> "$new" <<'CFG'
+# >>> rival-os >>>
+set timeout_style=menu
+set timeout=5
+if loadfont $prefix/themes/rival/unicode.pf2; then
+  load_video
+  insmod gfxterm
+  insmod gfxmenu
+  insmod png
+  set gfxmode=auto
+  terminal_output gfxterm
+  set theme=$prefix/themes/rival/theme.txt
+  export theme
+fi
+# Windows is looked for at every start, so it also shows up if installed later
+insmod part_gpt
+insmod part_msdos
+insmod fat
+insmod ntfs
+if search --no-floppy --file /EFI/Microsoft/Boot/bootmgfw.efi --set=rivalwin; then
+  export rivalwin
+  menuentry "Windows" {
+    insmod chain
+    set root=$rivalwin
+    chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+  }
+  set timeout=10
+  set default=1
+elif [ "$grub_platform" = pc ]; then
+  if search --no-floppy --file /bootmgr --set=rivalwin; then
+    export rivalwin
+    menuentry "Windows" {
+      insmod chain
+      insmod drivemap
+      set root=$rivalwin
+      drivemap -s (hd0) $root
+      chainloader +1
+    }
+    set timeout=10
+    set default=1
+  fi
+fi
+# <<< rival-os <<<
 CFG
-grub2-mkconfig -o /etc/grub2.cfg
+mv -f "$new" "$G/user.cfg"
+echo "Boot menu updated."

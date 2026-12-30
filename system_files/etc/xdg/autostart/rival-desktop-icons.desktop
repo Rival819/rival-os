@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Rival OS app icons
+Exec=rival-desktop-icons
+NoDisplay=true
+OnlyShowIn=KDE;

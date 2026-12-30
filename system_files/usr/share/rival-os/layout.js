@@ -11,5 +11,6 @@ desktops().forEach(d => {
   d.wallpaperPlugin = "org.kde.image";
   d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
   d.writeConfig("Image", "file:///usr/share/rival-os/art/wallpaper.png");
-  d.addWidget("rival.cube", 40, 40, 380, 460);
+  // on the right side, so the app icons have the left side of the desktop
+  d.addWidget("rival.cube", screenGeometry(Math.max(d.screen, 0)).width - 420, 40, 380, 460);
 });

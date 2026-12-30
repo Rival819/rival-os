@@ -76,7 +76,7 @@ Window {
         Key { k: "Meta + L"; what: "Lock now and enjoy the show" }
       }
       Card { head: "4.  Already on board"
-        Say { text: "Find any of these by pressing Meta and typing its name. Discord and RetroDECK download during first-time setup, so they show up when it finishes." }
+        Say { text: "Find any of these by pressing Meta and typing its name. The main apps also have an icon on your desktop." }
         Key { k: "Rival OS Updates"; what: "In the taskbar and in the start menu. You get a notification when there is something new, read what it does, and choose whether to install it. You can also go back" }
         Key { k: "Steam"; what: "Your games. For Windows titles: Settings > Compatibility > enable Steam Play" }
         Key { k: "Brave"; what: "Your web browser, with built-in ad blocking. It is also in the dock" }

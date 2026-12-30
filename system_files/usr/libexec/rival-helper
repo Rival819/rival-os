@@ -1,17 +1,8 @@
 #!/bin/bash
 # The few things that need administrator rights. Started through pkexec.
-#   rival-helper update <image> | goback | test <folder> | revert
+#   rival-helper update <image> | goback | test <folder> <name> | revert <id>
 set -euo pipefail
 R=${RIVAL_ROOT:-/}                     # another root is only used when testing this script
-BOOT=$(cat /proc/sys/kernel/random/boot_id)
-STATE=${R:?}/var/lib/rival-test
-
-writable_usr() {                       # temporary layer over /usr, gone at the next restart
-  touch "${R:?}/usr/.rival-w" 2>/dev/null || bootc usr-overlay
-  touch "${R:?}/usr/.rival-w"; rm -f -- "${R:?}/usr/.rival-w"
-}
-safe() { [[ -n $1 && $1 != /* && /$1/ != */../* ]] || { echo "Refused path: $1"; exit 1; }; }
-
 case "${1:-}" in
   update)
     img=${2:?}
@@ -21,47 +12,8 @@ case "${1:-}" in
   goback)
     bootc rollback ;;
   test)
-    src=${2:?}
-    writable_usr
-    if [ -f "$STATE/boot" ] && [ "$(cat "$STATE/boot")" != "$BOOT" ]; then
-      # a restart already threw away the old /usr test, so forget its saved copies
-      [ ! -d "${R:?}/var/lib/rival-test/backup/usr" ] || find "${R:?}/var/lib/rival-test/backup/usr" -depth -delete
-      sed -i '/^usr\//d' "$STATE/new"
-    fi
-    mkdir -p "$STATE/backup"; touch "$STATE/new"; echo "$BOOT" > "$STATE/boot"
-    if [ -d "$src/system_files" ]; then
-      while IFS= read -r -d '' f; do
-        rel=${f#"$src/system_files/"}; safe "$rel"; dest=${R:?}/${rel:?}
-        if [ ! -e "$STATE/backup/$rel" ] && ! grep -qxF -- "$rel" "$STATE/new"; then
-          if [ -e "$dest" ]; then mkdir -p "$STATE/backup/$(dirname "$rel")"; cp -a "$dest" "$STATE/backup/$rel"
-          else echo "$rel" >> "$STATE/new"; fi
-        fi
-        mkdir -p "$(dirname "$dest")"; cp --remove-destination "$f" "$dest"; chmod 644 "$dest"
-        case $rel in usr/bin/*|usr/libexec/*) chmod 755 "$dest" ;; esac
-        echo "applied /$rel"
-      done < <(find "$src/system_files" -type f -print0)
-    fi
-    for m in "$src"/build_files/mods/*.sh; do
-      [ -e "$m" ] || continue
-      echo "== running $(basename "$m")"
-      bash -euo pipefail "$m" || { echo "FAILED: $(basename "$m")"; exit 1; }
-    done
-    echo "Test version is live." ;;
+    exec python3 "$(dirname "$0")/rival-changes" test "${2:?}" "${3:-change}" ;;
   revert)
-    [ -f "$STATE/boot" ] || { echo "Nothing is being tested."; exit 0; }
-    same=0; if [ "$(cat "$STATE/boot")" = "$BOOT" ]; then same=1; writable_usr; fi
-    # after a restart /usr is already back to normal; only files outside it are left
-    wanted() { [ $same = 1 ] || [[ $1 != usr/* ]]; }
-    while IFS= read -r rel; do
-      safe "$rel"
-      if wanted "$rel"; then rm -f -- "${R:?}/${rel:?}"; echo "removed /$rel"; fi
-    done < "$STATE/new"
-    while IFS= read -r -d '' f; do
-      rel=${f#"$STATE/backup/"}; safe "$rel"
-      if wanted "$rel"; then cp -a --remove-destination "$f" "${R:?}/${rel:?}"; echo "restored /$rel"; fi
-    done < <(find "$STATE/backup" -type f -print0)
-    # remove only the two notes and the saved copies this script made
-    find "${R:?}/var/lib/rival-test" -depth -delete
-    echo "Reverted. Restart the PC to wipe anything a script installed." ;;
-  *) echo "usage: rival-helper update <image> | goback | test <folder> | revert"; exit 1 ;;
+    exec python3 "$(dirname "$0")/rival-changes" revert "${2:?}" ;;
+  *) echo "usage: rival-helper update <image> | goback | test <folder> <name> | revert <id>"; exit 1 ;;
 esac
