@@ -2,11 +2,53 @@
 # Apps that could not be packed into the ISO are fetched here: no window, one notification each.
 # It stops for good once the app is there, or after 3 tries.
 mkdir -p ~/.config ~/.local/state
+mode=$1
+# at the very first login the setup window does this job, so the automatic start steps aside
+if [ -z "$mode" ] && [ ! -e ~/.config/rival-apps.seen ]; then touch ~/.config/rival-apps.seen; exit 0; fi
 exec >>~/.local/state/rival-apps.log 2>&1
 echo "=== $(date)"
+have() { [ -d "/var/lib/rival-flatpak/app/$1" ] || flatpak info "$1" >/dev/null 2>&1; }
+show() { echo "    $*" >>"$RLOG"; }
+received() { awk -F'[: ]+' 'NR>2 && $2!="lo" {s+=$3} END {printf "%d", s/1048576}' /proc/net/dev; }
+
+# --window: RetroDECK, with everything visible in the setup window
+retrodeck_visible() {
+  id=net.retrodeck.retrodeck; mark=~/.config/rival-app-$id; out=~/.local/state/rival-retrodeck.log
+  if [ -d /usr/share/rival-os/flatpak ] && [ ! -d /var/lib/rival-flatpak ]; then
+    show "Unpacking the built-in apps..."
+    for i in $(seq 120); do [ -d /var/lib/rival-flatpak ] && break; sleep 5; [ $((i % 3)) = 0 ] && show "Still unpacking..."; done
+  fi
+  if have $id; then show "RetroDECK is already built in."; touch "$mark.ok"; /usr/bin/rival-desktop-icons; return; fi
+  show "RetroDECK was not packed into the ISO, so it is installing now."
+  grep -h "NOT BUILT IN" /usr/share/rival-os/builtin-apps.log 2>/dev/null | sed 's/^/    /' >>"$RLOG"
+  show "It is a large download. Keep the PC on and connected to the internet."
+  online=
+  for _ in $(seq 18); do curl -fsS --max-time 8 -o /dev/null https://flathub.org && online=1 && break; show "Waiting for the internet..."; sleep 5; done
+  [ -n "$online" ] || { show "No internet. It will try again at your next login."; return; }
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  echo 1 > "$mark.tries"
+  start=$(received)
+  flatpak install --user --noninteractive -y flathub $id >"$out" 2>&1 &
+  pid=$!
+  while kill -0 $pid 2>/dev/null; do
+    sleep 5
+    now=$(tail -n 1 "$out" | cut -c1-90)
+    show "Working: $(( $(received) - start )) MB downloaded. $now"
+  done
+  wait $pid; code=$?
+  cat "$out"
+  if [ $code = 0 ] || have $id; then
+    touch "$mark.ok"; /usr/bin/rival-desktop-icons
+    show "RetroDECK is installed and on your desktop."
+  else
+    show "RetroDECK did NOT install. Please send a photo of the lines below:"
+    tail -n 6 "$out" | sed 's/^/    /' >>"$RLOG"
+  fi
+}
+if [ "$mode" = --window ]; then retrodeck_visible; exit 0; fi
+
 # wait for the built-in apps to be unpacked (first start only)
 if [ -d /usr/share/rival-os/flatpak ]; then for _ in $(seq 120); do [ -d /var/lib/rival-flatpak ] && break; sleep 5; done; fi
-have() { [ -d "/var/lib/rival-flatpak/app/$1" ] || flatpak info "$1" >/dev/null 2>&1; }
 want="net.retrodeck.retrodeck:RetroDECK com.discordapp.Discord:Discord"
 command -v lutris >/dev/null || want="$want net.lutris.Lutris:Lutris"
 command -v obs >/dev/null || want="$want com.obsproject.Studio:OBS"

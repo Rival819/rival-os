@@ -17,7 +17,7 @@ fi
   touch ~/.config/rival-tutorial.done
   QML_XHR_ALLOW_FILE_READ=1 exec $QML /usr/share/rival-os/setup.qml -- "$RLOG" ) &
 QDBUS=$(command -v qdbus-qt6 || command -v qdbus)
-N=0; TOTAL=3
+N=0; TOTAL=4
 step() { N=$((N+1)); echo "@@$((100*(N-1)/TOTAL))" >>$RLOG; echo -e "\n[$N/$TOTAL] $1\n    Why: $2" >>$RLOG; }
 DETAILS=~/.local/state/rival-setup-details.log
 run() { "$@" >>"$DETAILS" 2>&1 && echo "    OK" >>$RLOG || echo "    Skipped" >>$RLOG; }
@@ -40,10 +40,13 @@ kwriteconfig6 --file kscreenlockerrc --group Daemon --key Timeout 5
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin rival.lockshow
 kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutSec 3600
 kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutWhenLockedSec 3600
+step "Checking RetroDECK (retro game emulators, includes RetroArch)" "Makes sure it is on your desktop"
+/usr/bin/rival-get-apps --window
 echo -e "\n@@100\nDONE. Rival OS is ready to game. You can close this window." >>$RLOG
 
 # ---- quiet part: no window, and nothing more is written to the setup window
 exec >>"$DETAILS" 2>&1
+/usr/bin/rival-get-apps --now &
 sleep 60
 curl -fsS --max-time 20 -o /dev/null https://flathub.org || exit 0
 export WINEPREFIX=~/Games/rival-prefix GAMEID=0 PROTONPATH=GE-Proton
