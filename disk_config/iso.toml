@@ -832,8 +832,7 @@ start=$SECONDS
 while [ ! -e /tmp/rival-done ]; do
   if ls /tmp/anaconda-tb-* >/dev/null 2>&1; then say "!! The installer reported an error. Returning to it." $P; sleep 5; break; fi
   e=$((SECONDS-start)); used=$(df -BM --output=used "$M" 2>/dev/null | tail -1 | tr -dc 0-9)
-  w=$(awk '$3 ~ /^(sd[a-z]|vd[a-z]|nvme[0-9]+n[0-9]+)$/ {s+=$10} END {printf "%d", s/2048}' /proc/diskstats)
-  say ">>> STATUS  $(printf '%02d:%02d' $((e/60)) $((e%60))) elapsed | on target disk: ${used:-0} MB | written since boot: ${w} MB" $P
+  say ">>> STATUS  $(printf '%02d:%02d' $((e/60)) $((e%60))) elapsed | on target disk: ${used:-0} MB" $P
   if [ "${used:-0}" -lt 500 ]; then say "    Now: preparing partitions and unpacking the Rival OS image (can look quiet)"
   else say "    Now: putting system files, drivers and gaming tools on your disk, then the boot loader"; fi
   sleep 15
@@ -876,6 +875,31 @@ def _rival_setup():
                 total += int(f[9])
         return total // 2048
 
+    def media():
+        # size of the Rival OS image on the USB/ISO, and the drive it is read from
+        import glob, json, os
+        for index in glob.glob("/run/install/*/container/index.json") + glob.glob("/run/install/repo/*/index.json"):
+            root = os.path.dirname(index)
+            def blob(d):
+                return os.path.join(root, "blobs", *d["digest"].split(":"))
+            doc = json.load(open(index))
+            while "manifests" in doc:
+                doc = json.load(open(blob(doc["manifests"][0])))
+            total = sum(layer["size"] for layer in doc["layers"])
+            number = os.stat(index).st_dev
+            disks = [(os.major(number), os.minor(number))]
+            if not disks[0][0]:
+                break   # not a real drive: fall back to MB written
+            return total // 1048576, disks[0]
+        return 0, None
+
+    def loaded(dev):  # MB read so far from the install USB/ISO
+        for row in open("/proc/diskstats"):
+            f = row.split()
+            if (int(f[0]), int(f[1])) == dev:
+                return int(f[5]) // 2048
+        return 0
+
     def show(spoke):
         try:
             css = Gtk.CssProvider()
@@ -903,7 +927,12 @@ def _rival_setup():
             box.set_margin_top(12)
             area.pack_start(box, False, False, 0)
             box.show_all()
-            state = {"last": written(), "tick": 0}
+            try:
+                total, dev = media()
+            except Exception:
+                note("media")
+                total, dev = 0, None
+            state = {"tick": 0, "from": loaded(dev) if total else written()}
             # Always show the newest line. Wheel up pauses that so you can read back;
             # wheel down to the bottom and it follows again. Only the wheel pauses it.
             from gi.repository import Gdk
@@ -944,12 +973,13 @@ def _rival_setup():
                     to_end()
                     state["tick"] += 1
                     elapsed = int(time.time() - start)
-                    head.set_text(" RIVAL OS live console   %02d:%02d  %s working"
-                                  % (elapsed // 60, elapsed % 60, "|/-\\"[state["tick"] % 4]))
-                    if state["tick"] % 12 == 0:  # every 3 seconds
-                        now = written()
-                        say(">>> still working: %d MB written so far (+%d MB)" % (now, now - state["last"]))
-                        state["last"] = now
+                    if total:
+                        done = max(0, min(total, loaded(dev) - state["from"]))
+                        amount = "%d / %d MB  (%d%%)" % (done, total, done * 100 // total)
+                    else:
+                        amount = "%d MB written" % max(0, written() - state["from"])
+                    head.set_text(" RIVAL OS live console   %02d:%02d  %s working     %s"
+                                  % (elapsed // 60, elapsed % 60, "|/-\\"[state["tick"] % 4], amount))
                 except Exception:
                     note("tick")
                 return True

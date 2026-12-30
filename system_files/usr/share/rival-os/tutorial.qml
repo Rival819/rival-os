@@ -82,6 +82,7 @@ Window {
         Key { k: "Brave"; what: "Your web browser, with built-in ad blocking. It is also in the dock" }
         Key { k: "Discord"; what: "Chat, voice and video with friends" }
         Key { k: "OBS Studio"; what: "Streaming and recording. Add Streamlabs widgets as Browser Sources" }
+        Key { k: "Lutris"; what: "Runs games and launchers from outside Steam" }
         Key { k: "RetroDECK"; what: "Retro consoles in one app. It comes with no games: add your own game files to the retrodeck folder it creates" }
         Key { k: "Haruna"; what: "Video player. Double-click a video or open it from the app" }
         Key { k: "Elisa"; what: "Music player. It collects the songs in your Music folder" }

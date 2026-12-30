@@ -1,0 +1,9 @@
+[Unit]
+Description=Rival OS: VirtualBox shared folder access
+ConditionVirtualization=oracle
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/rival-vm-folders
+[Install]
+WantedBy=multi-user.target

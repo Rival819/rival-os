@@ -6,3 +6,6 @@ dnf5 install -y plasma-smart-video-wallpaper-reborn || {
   d=/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn
   mkdir -p "$d" && cp -a /tmp/vw/package/. "$d"/
 }
+
+# Lutris built in (if the package is not available, 90-builtin-apps.sh packs the Flatpak instead)
+dnf5 install -y lutris || echo "WARNING: lutris package not installed"

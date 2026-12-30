@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Rival OS VirtualBox clipboard
+Exec=rival-vm-clipboard
+NoDisplay=true
+OnlyShowIn=KDE;

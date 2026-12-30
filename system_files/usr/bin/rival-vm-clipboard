@@ -1,0 +1,4 @@
+#!/bin/bash
+# VirtualBox only: shared clipboard for the Wayland desktop.
+[ "$(systemd-detect-virt)" = oracle ] || exit 0
+exec VBoxClient --wayland

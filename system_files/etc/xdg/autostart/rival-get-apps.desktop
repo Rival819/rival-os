@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Rival OS apps
+Exec=rival-get-apps
+NoDisplay=true
+OnlyShowIn=KDE;

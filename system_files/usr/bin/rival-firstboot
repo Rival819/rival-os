@@ -19,7 +19,8 @@ fi
 QDBUS=$(command -v qdbus-qt6 || command -v qdbus)
 N=0; TOTAL=3
 step() { N=$((N+1)); echo "@@$((100*(N-1)/TOTAL))" >>$RLOG; echo -e "\n[$N/$TOTAL] $1\n    Why: $2" >>$RLOG; }
-run() { "$@" >>$RLOG 2>&1 && echo "    OK" >>$RLOG || echo "    Skipped" >>$RLOG; }
+DETAILS=~/.local/state/rival-setup-details.log
+run() { "$@" >>"$DETAILS" 2>&1 && echo "    OK" >>$RLOG || echo "    Skipped" >>$RLOG; }
 
 step "Applying purple/black theme" "Rival look for windows and menus"
 run plasma-apply-colorscheme RivalPurple
@@ -41,21 +42,10 @@ kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDispla
 kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutWhenLockedSec 3600
 echo -e "\n@@100\nDONE. Rival OS is ready to game. You can close this window." >>$RLOG
 
-# ---- quiet part: no window, one attempt, problems only go to the log
-exec >>$RLOG 2>&1
+# ---- quiet part: no window, and nothing more is written to the setup window
+exec >>"$DETAILS" 2>&1
 sleep 60
-# apps that could not be built into the ISO
 curl -fsS --max-time 20 -o /dev/null https://flathub.org || exit 0
-have_app() { [ -d "/var/lib/rival-flatpak/app/$1" ] || flatpak info "$1" >/dev/null 2>&1; }
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-get() { have_app "$1" || flatpak install --user --noninteractive flathub "$1"; }
-for _ in $(seq 60); do [ ! -d /usr/share/rival-os/flatpak ] || [ -d /var/lib/rival-flatpak ] && break; sleep 5; done
-get com.discordapp.Discord
-get net.retrodeck.retrodeck
-command -v obs >/dev/null || get com.obsproject.Studio
-command -v haruna >/dev/null || get org.kde.haruna
-command -v elisa >/dev/null || get org.kde.elisa
-/usr/bin/rival-desktop-icons
 export WINEPREFIX=~/Games/rival-prefix GAMEID=0 PROTONPATH=GE-Proton
 [ -d /usr/share/steam/compatibilitytools.d/GE-Proton-Rival ] && PROTONPATH=/usr/share/steam/compatibilitytools.d/GE-Proton-Rival
 mkdir -p ~/Games
