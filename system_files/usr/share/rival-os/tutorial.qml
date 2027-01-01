@@ -92,12 +92,53 @@ Window {
         Key { k: "System Settings"; what: "Everything: screens, sound, mouse, themes" }
         Key { k: "Clock"; what: "Bottom taskbar. Click it for the calendar" }
       }
+      Card { head: "Gaming tools already inside"
+        Say { text: "Nothing to install. These come with Rival OS." }
+        Key { k: "GE-Proton and umu"; what: "Run Windows games and programs" }
+        Key { k: "DirectX, Visual C++"; what: "The files Windows programs expect. Added quietly after the first start, when you have internet" }
+        Key { k: "MangoHud"; what: "Shows FPS, temperatures and load on top of a game. In Steam, add to a game's launch options:  mangohud %command%" }
+        Key { k: "Gamescope"; what: "Runs a game in its own window with its own resolution and upscaling" }
+        Key { k: "vkBasalt"; what: "Extra sharpening and visual effects for games that use Vulkan" }
+        Key { k: "OBS game capture"; what: "Lets OBS record a game directly" }
+        Key { k: "Controllers"; what: "Most gamepads work by plugging in or pairing with Bluetooth" }
+        Key { k: "Input Remapper"; what: "Change what your keys, mouse buttons and gamepad do" }
+      }
+      Card { head: "More tools inside"
+        Key { k: "Web Apps"; what: "Turn a website into an app with its own icon" }
+        Key { k: "Waydroid"; what: "Run Android apps. Needs a one-time setup: in Konsole type  ujust setup-waydroid" }
+        Key { k: "Tailscale"; what: "Private network between your own devices. Needs a free account" }
+        Key { k: "Btrfs Assistant"; what: "Look after your disk and its snapshots" }
+        Key { k: "Distrobox, Homebrew"; what: "Extra Linux tools for advanced users" }
+        Key { k: "Archive formats"; what: "Opens ZIP, 7z and RAR files" }
+        Key { k: "btop, fastfetch"; what: "In Konsole: see what the PC is doing, or its specs" }
+        Key { k: "ujust"; what: "In Konsole:  ujust --choose  lists ready-made fixes and installers" }
+        Say { text: "Want a photo viewer, PDF reader, calculator or ProtonPlus? Get them in Bazaar." }
+      }
+      Card { head: "Rival extras"
+        Key { k: "Desktop cube panel"; what: "On your desktop: a small cube to pick one of the six worlds" }
+        Key { k: "Apps button"; what: "Bottom taskbar: see open apps, close all apps, or use Minimize" }
+        Key { k: "Desktop icons"; what: "Your main apps, ready to double-click" }
+        Key { k: "Effects"; what: "Wobbly windows and a magic lamp when you minimize" }
+        Key { k: "Terminal welcome"; what: "Konsole greets you with the RIVAL OS banner and our YouTube, TikTok and Twitch links" }
+        Key { k: "Rival Guide"; what: "This guide, in the start menu" }
+        Key { k: "VirtualBox"; what: "In a virtual machine: turn on Devices > Shared Clipboard. Shared folders appear under /media" }
+      }
       Card { head: "5.  Windows apps and games"
         Say { text: "Double-click a .exe or .msi and it runs through GE-Proton with DirectX translation. Installed programs are added to your start menu when possible. A .rpm installs the same way, after asking you." }
         Say { text: "Honest note: many Windows programs work, not all. Some online games with anti-cheat will not run on Linux." }
       }
       Card { head: "6.  Why this beats a stock PC"
         Say { text: "No bloatware and no ads.\nSecurity and Bazzite updates install by themselves. You choose new Rival OS features, and can Go back in Rival OS Updates.\nTuned for gaming out of the box (Bazzite).\nThe boot menu detects other systems, so multiboot is easy.\nMake it yours: right-click desktop > Desktop and Wallpaper > Wallpaper type to play a VIDEO as your background." }
+      }
+      Card { head: "If you want Secure Boot ON"
+        Say { text: "Secure Boot is a safety switch in your PC's BIOS. Some Windows games ask for it, so it is useful if you keep Windows next to Rival OS. Rival OS is prepared for it." }
+        Say { text: "The installer already asks your PC to trust the Rival OS drivers. You only confirm it once. At the first start after installing, a blue screen appears:" }
+        Say { text: "1.  Choose Enroll MOK\n2.  Choose Continue, then Yes\n3.  Type the password:  universalblue   (nothing shows while you type, that is normal)\n4.  Choose Reboot" }
+        Say { text: "Never saw the blue screen? Open Konsole, type  ujust enroll-secure-boot-key , restart, and follow the same four steps." }
+        Say { text: "Then turn Secure Boot ON in your BIOS. Using BitLocker in Windows? Save its recovery key before you change anything in the BIOS." }
+      }
+      Card { head: "Good to know: games that will not run"
+        Say { text: "Some online games block Linux with their anti-cheat, for example Valorant, League of Legends, Call of Duty and Battlefield 6. Most FiveM servers do too. No setting fixes that. Check a game on protondb.com or areweanticheatyet.com before you switch." }
       }
       Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 340; height: 64; radius: 32; color: go.containsMouse ? "#33ff7d" : "#00e551"
         Text { anchors.centerIn: parent; text: "LET'S PLAY"; font.pixelSize: 28; font.bold: true; color: "#04140a" }

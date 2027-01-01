@@ -997,6 +997,7 @@ def _rival_setup():
                 ("Finishing installation",
                  ["Connecting this computer to Rival OS updates.",
                   "Running the last tasks.",
+                  "Next start, if a blue screen appears: Enroll MOK, password universalblue.",
                   "You will be able to restart when this is complete."]),
             ]
 
@@ -1109,6 +1110,26 @@ touch /tmp/rival-final
 %post --log=/dev/tty3
 echo "RivalScriptz - Rival OS: linking this install to your update channel"
 bootc switch --mutate-in-place --transport registry @IMAGE@
+%end
+
+%post --log=/var/log/rival-secureboot.log
+# Secure Boot: ask the firmware to trust the driver key, so Secure Boot can stay on.
+# The user confirms it once on the blue screen at the next start (password: universalblue).
+key=/etc/pki/akmods/certs/akmods-ublue.der
+model=$(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null)
+if [ ! -d /sys/firmware/efi ]; then
+  echo "Not a UEFI start: nothing to do."
+elif [ ! -f "$key" ]; then
+  echo "Key file not found: $key"
+else
+  case "$model" in
+    Jupiter|Galileo|Fremont) echo "Valve hardware: skipped." ;;
+    *)
+      mokutil --timeout -1 || true
+      printf '%s\n%s\n' universalblue universalblue | mokutil --import "$key" || echo "Could not queue the key."
+      ;;
+  esac
+fi
 %end
 
 %post --nochroot
